@@ -1,0 +1,1652 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { calculateNextSm2, createInitialSm2State, isLeechCard } from './sm2Engine';
+import {
+  buildFlashcardSessionQueue,
+  computeDeckStats,
+  FLASHCARD_DECKS,
+  formatReviewInterval,
+  resolveFlashcardSides,
+} from './flashcardEngine';
+import {
+  solveSubnet,
+  generateSubnetProblem,
+  computeSubnetBlockInfo,
+  solveSubnetSizing,
+  generateSubnetSizingProblem,
+  isValidIpv4,
+} from './subnetGenerator';
+import {
+  computeRaidSizing,
+  computeBackupCycle,
+  computeUpsAndPower,
+  evaluateRaidArraySurvival,
+  computeDailyBackupSizes,
+} from './raidPowerGenerator';
+import {
+  buildExamQuestionPool,
+  evaluateIhkOverallPass,
+  EXAM_PRESETS,
+  gradeIhkPoints,
+  scoreExamQuestionPartialCredit,
+} from './examGrader';
+import {
+  compressIpv6,
+  executeSqlQuery,
+  expandIpv6,
+  gradeCpmSubmission,
+  gradeFirewallRules,
+  gradeSqlQuery,
+  gradeVlsmSubmission,
+  solveCpmGraph,
+  solveNutzwertanalyse,
+  solveVlsmPlan,
+  traceFirewallPacket,
+  validateProjectProposal,
+} from './caseStudyEngines';
+import {
+  CPM_SCENARIOS,
+  FIREWALL_SCENARIOS,
+  IHK_SQL_DB,
+  SQL_CASE_TASKS,
+  VLSM_SCENARIOS,
+} from '../data/caseStudies';
+import { MICRO_LESSONS } from '../data/microLessons';
+import {
+  CLASSROOM_LERNFELDER,
+  CLASSROOM_LERNFELD_MAP,
+  CLASSROOM_LESSONS,
+  CLASSROOM_STAGES,
+  CLASSROOM_SUBJECTS,
+} from '../data/classroomLessons';
+import {
+  ATTACK_SCENARIOS,
+  CODE_PROGRAMS,
+  computeLongestPrefixMatch,
+  DEFAULT_TOPOLOGY_CONFIG,
+  evaluateFeynmanNote,
+  filterWiresharkPackets,
+  getPacketScenarioSteps,
+  PACKET_SCENARIOS,
+  ROUTING_TABLE_SAMPLE,
+  simulateAttackDefense,
+  simulateNetworkTraffic,
+  UML_DIAGRAMS,
+  WIRESHARK_CAPTURES,
+} from './visualSimEngines';
+import {
+  computeChmodMatrix,
+  computeCidrLabState,
+  computeDeterministicHashHex,
+  computeDownloadAndUnits,
+  computeElectroCircuit,
+  computeGermanBruttoNetto,
+  computeRaidSimulation,
+  computeWindowsEffectiveAccess,
+} from './classroomLabEngines';
+import { FACHGESPRAECH_CARDS } from '../data/projectStudioData';
+import {
+  buildInterleavedQueue,
+  computeAllModuleMastery,
+  computeConceptWeaknesses,
+  computeModuleMastery,
+  computeTrackReadiness,
+  examPartMatchesTrack,
+  filterQuestionsByTaskKind,
+  filterQuestionsByTrack,
+  generateDailyStudyPlan,
+  getQuestionTaskKind,
+  getRelatedLessonIdForQuestion,
+  isCalculationQuestion,
+} from './masteryEngine';
+import { evaluateMathExpression } from './mathEval';
+import { ALL_QUESTIONS, CORE_FLASHCARDS } from '../data/allQuestions';
+import { CLI_INCIDENTS } from '../data/cliIncidents';
+import { CHEAT_SHEETS } from '../data/cheatSheets';
+import { computeRackStats, findAvailableRackSlot } from '../config/hardwareCatalog';
+import { THEME_LIST, normalizeThemeId } from '../config/theme';
+import {
+  LOFI_STATIONS,
+  buildReverbImpulseSamples,
+  buildSmoothRainSamples,
+  normalizeLofiStationId,
+} from './audioEngine';
+import {
+  createSignedSaveJson,
+  MAX_IMPORT_JSON_BYTES,
+  normalizeLoadedState,
+  validateImportJson,
+  validateImportJsonDetailed,
+} from '../store/persistence';
+import {
+  evaluateCliCommand,
+  evaluateRubricKeywords,
+  evaluateTroubleshootingAttempt,
+  gradePapTraceTable,
+} from './practiceLabsEngine';
+import {
+  CLI_DRILLS,
+  OPERATOR_RUBRIC_TASKS,
+  PAP_TRACE_TASKS,
+  TROUBLESHOOTING_SCENARIOS,
+} from '../data/practiceLabsData';
+import { QUESTIONS_FISI_PRO_EXPANSION } from '../data/questions_fisi_pro_expansion';
+import { TRANSLATIONS } from '../i18n/translations';
+import { getPersonalizedGreeting, sanitizeDisplayName } from './greetingEngine';
+import {
+  computeClassroomSubjectProgress,
+  computeIhkForecast,
+  computeMemoryHealth,
+  computeMinigameOverview,
+  computeTimeframeAnalytics,
+  generatePsychologyCoach,
+} from './analyticsEngine';
+import {
+  applyDailyActivityDelta,
+  applyMinigameStatUpdate,
+  getTimeOfDaySlot,
+} from '../store/telemetryHelpers';
+import { tokenizeTechText } from '../components/shared/RichTechText';
+import {
+  buildRapidQuizSessionQueue,
+  buildTrueRandomQueue,
+  computeOptionLengthBiasStats,
+  shuffleQuestionOptions,
+} from './quizRandomizer';
+
+test('SM-2 v2 engine differentiates Hard/Good/Easy, requeues on lapse, and detects Leech cards', () => {
+  const baseDate = new Date('2026-12-10T12:00:00Z');
+  const initial = createInitialSm2State('fc_test', baseDate);
+
+  const step1 = calculateNextSm2(initial, 4, baseDate);
+  assert.equal(step1.repetitions, 1);
+  assert.equal(step1.interval, 1);
+
+  const step2 = calculateNextSm2(step1, 4, baseDate);
+  assert.equal(step2.repetitions, 2);
+  assert.equal(step2.interval, 6);
+
+  const step3Good = calculateNextSm2(step2, 4, baseDate);
+  const step3Easy = calculateNextSm2(step2, 5, baseDate);
+  const step3Hard = calculateNextSm2(step2, 3, baseDate);
+  assert.equal(step3Good.repetitions, 3);
+  assert.ok(step3Easy.interval > step3Good.interval, 'Easy should grant a longer interval than Good');
+  assert.ok(step3Hard.interval < step3Good.interval, 'Hard should grant a shorter interval than Good');
+
+  let lapsed = calculateNextSm2(step3Good, 0, baseDate);
+  assert.equal(lapsed.repetitions, 0);
+  assert.equal(lapsed.interval, 0);
+  assert.equal(lapsed.requeueInSession, true);
+  assert.equal(lapsed.lapses, 1);
+  assert.ok(lapsed.easeFactor >= 1.3);
+  assert.equal(isLeechCard(lapsed), false);
+
+  // Trigger 3 more lapses to reach Leech threshold (4)
+  lapsed = calculateNextSm2(lapsed, 0, baseDate);
+  lapsed = calculateNextSm2(lapsed, 0, baseDate);
+  lapsed = calculateNextSm2(lapsed, 0, baseDate);
+  assert.equal(lapsed.lapses, 4);
+  assert.equal(isLeechCard(lapsed), true);
+});
+
+test('Subnet solver accurately computes /26 and /27 network, broadcast, hosts, and count', () => {
+  const s26 = solveSubnet('192.168.40.138', 26);
+  assert.equal(s26.subnetMask, '255.255.255.192');
+  assert.equal(s26.networkAddress, '192.168.40.128');
+  assert.equal(s26.broadcastAddress, '192.168.40.191');
+  assert.equal(s26.firstUsableHost, '192.168.40.129');
+  assert.equal(s26.lastUsableHost, '192.168.40.190');
+  assert.equal(s26.totalUsableHosts, 62);
+
+  const generated = generateSubnetProblem(2, () => 0.42);
+  assert.ok(generated.cidr >= 16 && generated.cidr <= 29);
+  assert.ok(generated.totalUsableHosts >= 6);
+});
+
+test('RAID, Backup, and UPS math engines compute exact IHK values', () => {
+  const raid6 = computeRaidSizing(12, 4, 2, false);
+  assert.equal(raid6.optimalRaidLevel, 'RAID 6');
+  assert.equal(raid6.minDrives, 5);
+  assert.equal(raid6.usableCapacityTb, 12);
+
+  const raid10 = computeRaidSizing(8, 4, 1, true);
+  assert.equal(raid10.optimalRaidLevel, 'RAID 10');
+  assert.equal(raid10.minDrives, 4);
+  assert.equal(raid10.usableCapacityTb, 8);
+
+  const diff = computeBackupCycle('Differential', 500, 50, 7);
+  assert.equal(diff.totalBackupStorageGb, 1550);
+  assert.equal(diff.restoreChainCount, 2);
+
+  const inc = computeBackupCycle('Incremental', 500, 50, 7);
+  assert.equal(inc.totalBackupStorageGb, 800);
+  assert.equal(inc.restoreChainCount, 7);
+
+  const ups = computeUpsAndPower(500, 600, 0.8, 0.35);
+  assert.equal(ups.upsRuntimeMinutes, 58);
+  assert.equal(ups.annualCostEur, 1533);
+});
+
+test('Official IHK 100-point grading brackets match specification', () => {
+  assert.equal(gradeIhkPoints(96).gradeInteger, 1);
+  assert.equal(gradeIhkPoints(92).passed, true);
+  assert.equal(gradeIhkPoints(85).gradeInteger, 2);
+  assert.equal(gradeIhkPoints(72).gradeInteger, 3);
+  assert.equal(gradeIhkPoints(50).gradeInteger, 4);
+  assert.equal(gradeIhkPoints(50).passed, true);
+  assert.equal(gradeIhkPoints(49).gradeInteger, 5);
+  assert.equal(gradeIhkPoints(49).passed, false);
+  assert.equal(gradeIhkPoints(25).gradeInteger, 6);
+});
+
+test('Expanded FISI corpus integrity: 220+ unique bilingual questions, 60 flashcards, 30 incidents, 21 cheat sheets', () => {
+  assert.ok(ALL_QUESTIONS.length >= 220, `Expected >=220 questions, got ${ALL_QUESTIONS.length}`);
+  assert.ok(CORE_FLASHCARDS.length >= 60, `Expected >=60 flashcards, got ${CORE_FLASHCARDS.length}`);
+  assert.ok(CLI_INCIDENTS.length >= 30, `Expected >=30 CLI incidents, got ${CLI_INCIDENTS.length}`);
+  assert.ok(CHEAT_SHEETS.length >= 21, `Expected >=21 cheat sheets, got ${CHEAT_SHEETS.length}`);
+
+  const ids = new Set<string>();
+  for (const q of ALL_QUESTIONS) {
+    assert.ok(!ids.has(q.id), `Duplicate question ID: ${q.id}`);
+    ids.add(q.id);
+    assert.ok(q.prompt.de.trim().length > 0 && q.prompt.en.trim().length > 0, `Empty prompt on ${q.id}`);
+    assert.ok(q.explanation.de.trim().length > 0 && q.explanation.en.trim().length > 0, `Empty explanation on ${q.id}`);
+    assert.ok(q.options.length >= 4, `Expected >=4 options on ${q.id}`);
+    assert.ok(q.correctIndices.length >= 1, `Missing correctIndices on ${q.id}`);
+    for (const idx of q.correctIndices) {
+      assert.ok(idx >= 0 && idx < q.options.length, `Invalid correctIndex ${idx} on ${q.id}`);
+    }
+  }
+});
+
+test('Strict AP1 vs AP2 track filtering, readiness math, and exam pool isolation', () => {
+  assert.equal(examPartMatchesTrack('AP1', 'AP1'), true);
+  assert.equal(examPartMatchesTrack('AP1/AP2', 'AP1'), true);
+  assert.equal(examPartMatchesTrack('AP2', 'AP1'), false);
+  assert.equal(examPartMatchesTrack('AP1', 'AP2'), false);
+  assert.equal(examPartMatchesTrack('AP2', 'AP2'), true);
+
+  const ap1Questions = filterQuestionsByTrack(ALL_QUESTIONS, 'AP1');
+  const ap2Questions = filterQuestionsByTrack(ALL_QUESTIONS, 'AP2');
+  assert.ok(ap1Questions.length >= 60, `Expected >=60 AP1-applicable questions, got ${ap1Questions.length}`);
+  assert.ok(ap2Questions.length >= 120, `Expected >=120 AP2-applicable questions, got ${ap2Questions.length}`);
+  assert.ok(ap1Questions.every((q) => q.examPart !== 'AP2'));
+  assert.ok(ap2Questions.every((q) => q.examPart !== 'AP1'));
+
+  const ap1Preset = EXAM_PRESETS.find((p) => p.id === 'ap1')!;
+  const ap2SysPreset = EXAM_PRESETS.find((p) => p.id === 'ap2_sys')!;
+  const ap2WisoPreset = EXAM_PRESETS.find((p) => p.id === 'ap2_wiso')!;
+
+  const ap1Pool = buildExamQuestionPool(ALL_QUESTIONS, ap1Preset);
+  const ap2SysPool = buildExamQuestionPool(ALL_QUESTIONS, ap2SysPreset);
+  const ap2WisoPool = buildExamQuestionPool(ALL_QUESTIONS, ap2WisoPreset);
+
+  assert.ok(ap1Pool.length >= ap1Preset.questionCount);
+  assert.ok(ap1Pool.every((q) => q.examPart !== 'AP2'));
+  assert.ok(ap2SysPool.length >= ap2SysPreset.questionCount);
+  assert.ok(ap2SysPool.every((q) => q.examPart !== 'AP1'));
+  assert.ok(ap2WisoPool.length >= ap2WisoPreset.questionCount);
+  assert.ok(ap2WisoPool.every((q) => q.examPart !== 'AP1'));
+});
+
+test('Mastery weighting, track-scoped interleaving queue, and datacenter rack slot allocator', () => {
+  const m = computeModuleMastery(
+    'M1',
+    { answered: 10, correct: 8, avgResponseTimeMs: 1200, answeredQuestionIds: ['a', 'b', 'c', 'd', 'e'] },
+    10
+  );
+  // Accuracy 80 * 0.6 = 48; Coverage 50 * 0.4 = 20 -> 68%
+  assert.equal(m.masteryPct, 68);
+
+  const stats = {
+    M1: {
+      answered: 10,
+      correct: 9,
+      avgResponseTimeMs: 1000,
+      answeredQuestionIds: ALL_QUESTIONS.filter((q) => q.moduleId === 'M1').map((q) => q.id),
+    },
+    M2: { answered: 0, correct: 0, avgResponseTimeMs: 0, answeredQuestionIds: [] },
+    M3: { answered: 0, correct: 0, avgResponseTimeMs: 0, answeredQuestionIds: [] },
+    M4: { answered: 10, correct: 9, avgResponseTimeMs: 1000, answeredQuestionIds: [] },
+    M5: { answered: 10, correct: 9, avgResponseTimeMs: 1000, answeredQuestionIds: [] },
+    M6: { answered: 10, correct: 9, avgResponseTimeMs: 1000, answeredQuestionIds: [] },
+    M7: { answered: 10, correct: 9, avgResponseTimeMs: 1000, answeredQuestionIds: [] },
+    M8: { answered: 10, correct: 9, avgResponseTimeMs: 1000, answeredQuestionIds: [] },
+  };
+  const q = buildInterleavedQueue(ALL_QUESTIONS, stats, ['m6_q1'], {}, 10, () => 0.3, 'AP1');
+  assert.equal(q.length, 10);
+  assert.ok(q.every((item) => item.examPart !== 'AP2'));
+
+  const ap1Readiness = computeTrackReadiness(stats, ALL_QUESTIONS, 'AP1');
+  assert.ok(ap1Readiness.readinessPct > 0 && ap1Readiness.readinessPct <= 100);
+
+  const slot = findAvailableRackSlot({ 24: 'hw_patch_panel' }, 2);
+  assert.equal(slot, 22);
+  const rackStats = computeRackStats({ 24: 'hw_patch_panel', 22: 'hw_basic_ups' });
+  assert.equal(rackStats.usedUnits, 3);
+  assert.equal(rackStats.streakFreezeCapacity, 1);
+});
+
+test('12 themes, 3 Lo-Fi radio stations, legacy migration, and Lernzentrale IT-33 branding', () => {
+  assert.ok(THEME_LIST.length >= 12, `Expected >=12 themes, got ${THEME_LIST.length}`);
+  const themeIds = new Set(THEME_LIST.map((t) => t.id));
+  for (const required of ['obsidian', 'gta6', 'cyberpunk', 'matrix', 'neon']) {
+    assert.ok(themeIds.has(required as never), `Missing required theme: ${required}`);
+  }
+  assert.equal(normalizeThemeId('cyan'), 'obsidian');
+  assert.equal(normalizeThemeId('amber'), 'solaris');
+  assert.equal(normalizeThemeId('violet'), 'amethyst');
+  assert.equal(normalizeThemeId('gta6'), 'gta6');
+  assert.equal(normalizeThemeId('unknown-style'), 'obsidian');
+
+  assert.equal(LOFI_STATIONS.length, 3);
+  assert.equal(new Set(LOFI_STATIONS.map((s) => s.id)).size, 3);
+  for (const station of LOFI_STATIONS) {
+    assert.ok(station.bpm >= 60 && station.bpm <= 100);
+    assert.ok(station.vibe.de.length > 0 && station.vibe.en.length > 0);
+  }
+  assert.equal(normalizeLofiStationId('kyoto-rain'), 'kyoto-rain');
+  assert.equal(normalizeLofiStationId('bad-station'), 'midnight-rhodes');
+
+  const migrated = normalizeLoadedState({
+    schemaVersion: 2,
+    settings: { accentColor: 'cyan' },
+  });
+  assert.equal(migrated.settings.accentColor, 'obsidian');
+  assert.equal(migrated.settings.lofiStation, 'midnight-rhodes');
+
+  assert.equal(TRANSLATIONS.de.appTitle, 'Lernzentrale IT-33');
+  assert.equal(TRANSLATIONS.en.appTitle, 'Lernzentrale IT-33');
+
+  // Verify DSP buffers are finite, bounded, smoothly decaying, and seamless at loop boundary
+  const sr = 22050;
+  const ir = buildReverbImpulseSamples(sr * 2, sr, 2.0);
+  let maxIr = 0;
+  let headEnergy = 0;
+  let tailEnergy = 0;
+  for (let i = 0; i < ir.length; i++) {
+    assert.ok(Number.isFinite(ir[i]));
+    const abs = Math.abs(ir[i]);
+    if (abs > maxIr) maxIr = abs;
+    if (i > 400 && i < 4400) headEnergy += abs;
+    if (i > ir.length - 4000) tailEnergy += abs;
+  }
+  assert.ok(maxIr > 0.01 && maxIr <= 0.7, `Reverb IR peak out of bounds: ${maxIr}`);
+  assert.ok(tailEnergy < headEnergy * 0.25, 'Reverb IR tail should decay smoothly');
+
+  const rain = buildSmoothRainSamples(sr * 2, sr);
+  let maxRain = 0;
+  for (let i = 0; i < rain.length; i++) {
+    assert.ok(Number.isFinite(rain[i]));
+    if (Math.abs(rain[i]) > maxRain) maxRain = Math.abs(rain[i]);
+  }
+  assert.ok(maxRain > 0.01 && maxRain <= 0.5, `Rain peak out of bounds: ${maxRain}`);
+  assert.ok(
+    Math.abs(rain[0] - rain[rain.length - 1]) < 0.08,
+    'Rain noise loop boundary must be click-free'
+  );
+});
+
+test('Personalized greeting engine and displayName persistence work across DE/EN and time of day', () => {
+  assert.equal(sanitizeDisplayName('  Christopher   Gath  '), 'Christopher Gath');
+  assert.equal(sanitizeDisplayName('A'.repeat(40)).length, 28);
+
+  const morningDe = getPersonalizedGreeting({
+    displayName: 'Christopher',
+    language: 'de',
+    hour: 8,
+    streakDays: 0,
+    totalAnswered: 0,
+    mistakeCount: 0,
+    variantIndex: 0,
+  });
+  assert.ok(morningDe.headline.includes('Christopher'));
+  assert.ok(morningDe.headline.toLowerCase().includes('morgen'));
+  assert.ok(morningDe.encouragement.length > 10);
+
+  const eveningEn = getPersonalizedGreeting({
+    displayName: 'Alex',
+    language: 'en',
+    hour: 19,
+    streakDays: 5,
+    totalAnswered: 25,
+    mistakeCount: 2,
+    variantIndex: 0,
+  });
+  assert.ok(eveningEn.headline.includes('Alex'));
+  assert.ok(eveningEn.encouragement.includes('5-day streak'));
+
+  const fallback = getPersonalizedGreeting({
+    displayName: '   ',
+    language: 'de',
+    hour: 14,
+    streakDays: 0,
+    totalAnswered: 0,
+    mistakeCount: 0,
+    variantIndex: 1,
+  });
+  assert.ok(fallback.headline.includes('Lernprofi'));
+
+  const loaded = normalizeLoadedState({
+    schemaVersion: 2,
+    profile: { displayName: 'Christopher' },
+  });
+  assert.equal(loaded.profile.displayName, 'Christopher');
+
+  const loadedLegacy = normalizeLoadedState({ schemaVersion: 2 });
+  assert.equal(loadedLegacy.profile.displayName, '');
+});
+
+test('Theory vs Calculation separation and built-in FISI pocket calculator evaluator', () => {
+  const theoryQs = filterQuestionsByTaskKind(ALL_QUESTIONS, 'THEORY');
+  const calcQs = filterQuestionsByTaskKind(ALL_QUESTIONS, 'CALCULATION');
+  assert.equal(theoryQs.length + calcQs.length, ALL_QUESTIONS.length);
+  assert.ok(calcQs.length >= 35, `Expected >=35 calculation questions, got ${calcQs.length}`);
+  assert.ok(theoryQs.length >= 180, `Expected >=180 theory questions, got ${theoryQs.length}`);
+  assert.ok(calcQs.every((q) => isCalculationQuestion(q)));
+  assert.ok(theoryQs.every((q) => getQuestionTaskKind(q) === 'theory'));
+
+  const emptyStats = {
+    M1: { answered: 0, correct: 0, avgResponseTimeMs: 0, answeredQuestionIds: [] },
+    M2: { answered: 0, correct: 0, avgResponseTimeMs: 0, answeredQuestionIds: [] },
+    M3: { answered: 0, correct: 0, avgResponseTimeMs: 0, answeredQuestionIds: [] },
+    M4: { answered: 0, correct: 0, avgResponseTimeMs: 0, answeredQuestionIds: [] },
+    M5: { answered: 0, correct: 0, avgResponseTimeMs: 0, answeredQuestionIds: [] },
+    M6: { answered: 0, correct: 0, avgResponseTimeMs: 0, answeredQuestionIds: [] },
+    M7: { answered: 0, correct: 0, avgResponseTimeMs: 0, answeredQuestionIds: [] },
+    M8: { answered: 0, correct: 0, avgResponseTimeMs: 0, answeredQuestionIds: [] },
+  };
+
+  const calcQueue = buildInterleavedQueue(
+    ALL_QUESTIONS,
+    emptyStats,
+    [],
+    {},
+    10,
+    () => 0.25,
+    'ALL',
+    'CALCULATION'
+  );
+  assert.equal(calcQueue.length, 10);
+  assert.ok(calcQueue.every((q) => isCalculationQuestion(q)));
+
+  const theoryQueue = buildInterleavedQueue(
+    ALL_QUESTIONS,
+    emptyStats,
+    [],
+    {},
+    10,
+    () => 0.25,
+    'ALL',
+    'THEORY'
+  );
+  assert.equal(theoryQueue.length, 10);
+  assert.ok(theoryQueue.every((q) => !isCalculationQuestion(q)));
+
+  const allModMetrics = computeAllModuleMastery(emptyStats, ALL_QUESTIONS, 'ALL');
+  const sumTheory = allModMetrics.reduce((acc, m) => acc + m.theoryCount, 0);
+  const sumCalc = allModMetrics.reduce((acc, m) => acc + m.calcCount, 0);
+  assert.equal(sumTheory, theoryQs.length);
+  assert.equal(sumCalc, calcQs.length);
+
+  // Calculator expression evaluator (zero eval/Function)
+  assert.equal(evaluateMathExpression('256 - 192'), 64);
+  assert.equal(evaluateMathExpression('2^6 - 2'), 62);
+  assert.equal(evaluateMathExpression('(4 × 1024) ÷ 8'), 512);
+  assert.equal(evaluateMathExpression('600 * 1.5'), 900);
+  assert.equal(evaluateMathExpression('10 / 0'), null);
+  assert.equal(evaluateMathExpression('alert(1)'), null);
+});
+
+test('AO-2020 curriculum expansion, Micro-Lessons, Fachgespräch cards & v2->v3 schema migration', () => {
+  assert.ok(ALL_QUESTIONS.length >= 185, `Expected >=185 questions after AO-2020 expansion, got ${ALL_QUESTIONS.length}`);
+  assert.ok(CORE_FLASHCARDS.length >= 42, `Expected >=42 flashcards, got ${CORE_FLASHCARDS.length}`);
+  assert.ok(CHEAT_SHEETS.length >= 12, `Expected >=12 cheat sheets, got ${CHEAT_SHEETS.length}`);
+  assert.ok(MICRO_LESSONS.length >= 8, `Expected >=8 micro-lessons, got ${MICRO_LESSONS.length}`);
+  assert.ok(FACHGESPRAECH_CARDS.length >= 12);
+
+  // Verify v2 -> v3 backward-compatible migration preserves old profile and initializes v3 fields
+  const migrated = normalizeLoadedState({
+    schemaVersion: 2,
+    profile: { displayName: 'Chris', xp: 450 },
+    settings: { accentColor: 'gta6' },
+  });
+  assert.equal(migrated.schemaVersion, 5);
+  assert.equal(migrated.profile.displayName, 'Chris');
+  assert.equal(migrated.profile.xp, 450);
+  assert.equal(migrated.settings.accentColor, 'gta6');
+  assert.deepEqual(migrated.completedLessons, {});
+  assert.deepEqual(migrated.lessonBookmarks, []);
+  assert.equal(migrated.readerFontSize, 'normal');
+  assert.deepEqual(migrated.caseStudyScores, {});
+  assert.equal(
+    migrated.projectPlan.hours.analyse +
+      migrated.projectPlan.hours.planung +
+      migrated.projectPlan.hours.realisierung +
+      migrated.projectPlan.hours.test +
+      migrated.projectPlan.hours.doku,
+    40
+  );
+});
+
+test('CPM Netzplan deterministic solver & partial-credit grader', () => {
+  const sc = CPM_SCENARIOS[0];
+  const { solved, projectDuration, criticalPath } = solveCpmGraph(sc.nodes);
+  assert.ok(projectDuration > 0);
+  assert.ok(criticalPath.length >= 3);
+  assert.ok(solved.every((n) => (n.gp === 0) === n.isCritical));
+
+  // Feed exact solved inputs -> 100% score
+  const perfectInputs = Object.fromEntries(
+    solved.map((n) => [
+      n.id,
+      {
+        faz: String(n.faz),
+        fez: String(n.fez),
+        saz: String(n.saz),
+        sez: String(n.sez),
+        gp: String(n.gp),
+        fp: String(n.fp),
+      },
+    ])
+  );
+  const perfectGrade = gradeCpmSubmission(sc.nodes, perfectInputs, criticalPath);
+  assert.equal(perfectGrade.points, perfectGrade.maxPoints);
+  assert.equal(perfectGrade.criticalPathCorrect, true);
+
+  // Wrong critical path still awards partial credit for correct node fields
+  const partialGrade = gradeCpmSubmission(sc.nodes, perfectInputs, ['A']);
+  assert.equal(partialGrade.points, perfectGrade.maxPoints - 2);
+  assert.equal(partialGrade.criticalPathCorrect, false);
+});
+
+test('VLSM descending allocator & RFC-5952 IPv6 compressor/expander', () => {
+  const sc = VLSM_SCENARIOS[0];
+  const solved = solveVlsmPlan(sc.baseNetwork, sc.requirements);
+  assert.equal(solved.length, sc.requirements.length);
+  // Descending host order check
+  for (let i = 1; i < solved.length; i++) {
+    assert.ok(solved[i - 1].neededHosts >= solved[i].neededHosts);
+  }
+  const perfectInputs = Object.fromEntries(
+    solved.map((r) => [
+      r.id,
+      {
+        networkId: r.networkId,
+        prefix: `/${r.prefix}`,
+        firstHost: r.firstHost,
+        lastHost: r.lastHost,
+        broadcast: r.broadcast,
+      },
+    ])
+  );
+  const graded = gradeVlsmSubmission(solved, perfectInputs);
+  assert.equal(graded.points, graded.maxPoints);
+
+  // RFC 5952 IPv6 tests
+  assert.equal(
+    expandIpv6('2001:db8::1'),
+    '2001:0db8:0000:0000:0000:0000:0000:0001'
+  );
+  assert.equal(
+    compressIpv6('2001:0db8:0000:0000:0000:ff00:0042:8329'),
+    '2001:db8::ff00:42:8329'
+  );
+  // RFC 5952 leftmost tie-break on equal-length zero runs
+  assert.equal(
+    compressIpv6('2001:0db8:0000:0000:0001:0000:0000:0001'),
+    '2001:db8::1:0:0:1'
+  );
+  // Single zero block must NOT be compressed to ::
+  assert.equal(
+    compressIpv6('2001:0db8:0000:0001:0001:0001:0001:0001'),
+    '2001:db8:0:1:1:1:1:1'
+  );
+});
+
+test('Offline In-Browser SQL engine executes and grades all 4 IHK SQL tasks', () => {
+  for (const task of SQL_CASE_TASKS) {
+    const exec = executeSqlQuery(task.expectedSql, IHK_SQL_DB);
+    assert.equal(exec.ok, true, `Reference SQL failed for ${task.id}: ${exec.error?.en}`);
+    assert.ok(exec.rows.length > 0, `Expected non-empty rows for ${task.id}`);
+
+    const graded = gradeSqlQuery(task.expectedSql, task.expectedSql, IHK_SQL_DB, task.requiredClauses);
+    assert.equal(graded.exactMatch, true, `Reference SQL did not exact-match itself for ${task.id}`);
+    assert.equal(graded.points, graded.maxPoints, `Expected full points for ${task.id}`);
+  }
+
+  // Rejects non-SELECT mutation attempts cleanly
+  const bad = executeSqlQuery('DROP TABLE kunden;', IHK_SQL_DB);
+  assert.equal(bad.ok, false);
+});
+
+test('Firewall ACL first-match packet tracer, Nutzwertanalyse & 40h Project Proposal Validator', () => {
+  const fwScenario = FIREWALL_SCENARIOS[0];
+  const dmzGrade = gradeFirewallRules(
+    [
+      { id: 'r1', src: 'INTERNET', dst: 'DMZ', proto: 'TCP', port: '443', action: 'ALLOW' },
+      { id: 'r2', src: 'DMZ', dst: 'LAN', proto: 'TCP', port: '5432', action: 'ALLOW' },
+      { id: 'r3', src: 'MGMT', dst: 'DMZ', proto: 'TCP', port: '22', action: 'ALLOW' },
+    ],
+    fwScenario.testPackets
+  );
+  assert.equal(dmzGrade.points, dmzGrade.maxPoints);
+
+  // Implicit deny all when no rules exist
+  const implicitDeny = traceFirewallPacket([], fwScenario.testPackets[0]);
+  assert.equal(implicitDeny.action, 'DENY');
+  assert.equal(implicitDeny.matchedRuleIndex, null);
+
+  // Nutzwertanalyse
+  const nwa = solveNutzwertanalyse([
+    { id: 'c1', label: { de: 'Kosten', en: 'Cost' }, weightPercent: 40, scoreA: 8, scoreB: 6 },
+    { id: 'c2', label: { de: 'HA', en: 'HA' }, weightPercent: 60, scoreA: 7, scoreB: 9 },
+  ]);
+  assert.equal(nwa.totalA, 7.4);
+  assert.equal(nwa.totalB, 7.8);
+  assert.equal(nwa.winner, 'B');
+
+  // 40h FISI Proposal validator
+  const validDraft = {
+    title: 'Evaluation und Einführung eines hochverfügbaren OPNsense-Clusters',
+    companyContext: 'Mittelständischer IT-Dienstleister mit 120 Mitarbeitern',
+    domain: 'security' as const,
+    hours: { analyse: 5, planung: 7, realisierung: 16, test: 5, doku: 7 },
+    checklist: {
+      istSoll: true,
+      alternativen: true,
+      wirtschaftlichkeit: true,
+      zeitplan40h: true,
+      testkonzept: true,
+      datenschutzSecurity: true,
+      eigenleistung: true,
+      dokuAnhaenge: true,
+    },
+  };
+  const okCheck = validateProjectProposal(validDraft);
+  assert.equal(okCheck.totalHours, 40);
+  assert.equal(okCheck.approvedLikely, true);
+
+  const overBudget = validateProjectProposal({
+    ...validDraft,
+    hours: { ...validDraft.hours, realisierung: 25 },
+  });
+  assert.equal(overBudget.totalHours, 49);
+  assert.equal(overBudget.approvedLikely, false);
+});
+
+test('IHK Exam Simulator 2.0 partial credit & official AO-2020 5-section pass/fail rules', () => {
+  const multiQ = ALL_QUESTIONS.find((q) => q.type === 'multi' && q.correctIndices.length >= 2)!;
+  assert.ok(multiQ, 'Expected at least one multi-select question in corpus');
+
+  assert.equal(scoreExamQuestionPartialCredit(multiQ, multiQ.correctIndices).status, 'full');
+  assert.equal(scoreExamQuestionPartialCredit(multiQ, multiQ.correctIndices).earnedPoints, 2);
+
+  // Picking 1 of 2+ correct options with 0 wrong picks yields partial credit
+  const partial = scoreExamQuestionPartialCredit(multiQ, [multiQ.correctIndices[0]]);
+  assert.equal(partial.status, 'partial');
+  assert.ok(partial.earnedPoints > 0 && partial.earnedPoints < 2);
+
+  // AO-2020 Pass/Fail checks
+  const passRes = evaluateIhkOverallPass({
+    ap1: 75,
+    ap2_part1: 70,
+    ap2_part2: 65,
+    ap2_wiso: 80,
+    ap2_project: 85,
+  });
+  assert.equal(passRes.passed, true);
+  assert.equal(passRes.weightedPoints, 79);
+
+  // Sperrfach fail (Project < 50 fails even if overall >= 50)
+  const sperrfachFail = evaluateIhkOverallPass({
+    ap1: 90,
+    ap2_part1: 90,
+    ap2_part2: 90,
+    ap2_wiso: 90,
+    ap2_project: 45,
+  });
+  assert.equal(sperrfachFail.passed, false);
+  assert.equal(sperrfachFail.sperrfachFailed, true);
+  assert.equal(sperrfachFail.oralSupplementPossible, false);
+
+  // Note 6 (< 30) in written AP2 area causes instant fail (no oral rescue)
+  const note6Fail = evaluateIhkOverallPass({
+    ap1: 80,
+    ap2_part1: 25,
+    ap2_part2: 80,
+    ap2_wiso: 80,
+    ap2_project: 80,
+  });
+  assert.equal(note6Fail.passed, false);
+  assert.equal(note6Fail.unsatisfactoryCount, 1);
+  assert.equal(note6Fail.oralSupplementPossible, false);
+
+  // Two written 5s (30–49) with good project qualifies for mündliche Ergänzungsprüfung
+  const oralRescue = evaluateIhkOverallPass({
+    ap1: 70,
+    ap2_part1: 42,
+    ap2_part2: 44,
+    ap2_wiso: 75,
+    ap2_project: 80,
+  });
+  assert.equal(oralRescue.passed, false);
+  assert.equal(oralRescue.oralSupplementPossible, true);
+});
+
+test('Unterricht Classroom Academy 2.0: 63 bilingual lessons across 4 stages & 12 KMK Lernfelder, all 11 legacy IDs preserved', () => {
+  assert.equal(CLASSROOM_LESSONS.length, 63);
+  assert.equal(MICRO_LESSONS.length, 63);
+  assert.equal(CLASSROOM_STAGES.length, 4);
+  assert.equal(CLASSROOM_SUBJECTS.length, 14);
+  assert.equal(CLASSROOM_LERNFELDER.length, 12);
+  assert.equal(TRANSLATIONS.de.navLessons, 'Unterricht');
+  assert.equal(TRANSLATIONS.en.navLessons, 'Classroom');
+
+  const ids = new Set<string>();
+  const stageCounts: Record<string, number> = { einstieg: 0, ap1: 0, ap2: 0, pruefung: 0 };
+  const lfCounts: Record<string, number> = {};
+  for (const lf of CLASSROOM_LERNFELDER) lfCounts[lf.id] = 0;
+
+  for (let i = 0; i < CLASSROOM_LESSONS.length; i++) {
+    const les = CLASSROOM_LESSONS[i];
+    assert.ok(!ids.has(les.id), `Duplicate lesson ID: ${les.id}`);
+    ids.add(les.id);
+    assert.equal(les.order, i + 1, `Expected sequential order ${i + 1} for ${les.id}`);
+    stageCounts[les.stage] += 1;
+    assert.ok(les.lernfeld && CLASSROOM_LERNFELD_MAP[les.lernfeld], `Missing valid lernfeld on ${les.id}`);
+    lfCounts[les.lernfeld] += 1;
+
+    assert.ok(les.title.de.trim().length > 0 && les.title.en.trim().length > 0, `Empty title on ${les.id}`);
+    assert.ok(les.everydayAnalogy.story.de.trim().length > 20, `Short analogy on ${les.id}`);
+    assert.ok(les.glossary.length >= 2, `Expected >=2 glossary entries on ${les.id}`);
+    assert.ok(les.readingSections.length >= 2, `Expected >=2 reading sections on ${les.id}`);
+    assert.ok(les.ihkDeepDive.points.length >= 1, `Expected >=1 IHK deep-dive points on ${les.id}`);
+    assert.ok(les.commonMistakes.length >= 1, `Expected >=1 common mistakes on ${les.id}`);
+    assert.ok(les.workedExample.steps.length >= 2, `Expected >=2 worked steps on ${les.id}`);
+    assert.ok(les.miniChecks.length >= 2, `Expected >=2 miniChecks on ${les.id}`);
+    assert.ok((les.learningObjectives?.length ?? 0) >= 3, `Expected >=3 learningObjectives on ${les.id}`);
+    assert.ok((les.inlineCloze?.length ?? 0) >= 1, `Expected >=1 inlineCloze on ${les.id}`);
+    assert.ok((les.feynmanKeywords?.length ?? 0) >= 2, `Expected >=2 feynmanKeywords on ${les.id}`);
+
+    for (const check of les.miniChecks) {
+      assert.ok(check.options.length >= 3, `Too few check options on ${les.id}`);
+      assert.ok(
+        check.correctIndex >= 0 && check.correctIndex < check.options.length,
+        `Invalid correctIndex on ${les.id}`
+      );
+    }
+  }
+
+  // Every official KMK Lernfeld (LF1..LF12a) has at least 1 dedicated lesson
+  for (const lf of CLASSROOM_LERNFELDER) {
+    assert.ok(lfCounts[lf.id] >= 1, `Lernfeld ${lf.code} has 0 lessons`);
+  }
+
+  assert.equal(stageCounts.einstieg, 13);
+  assert.equal(stageCounts.ap1, 16);
+  assert.equal(stageCounts.ap2, 24);
+  assert.equal(stageCounts.pruefung, 10);
+
+  const legacyIds = [
+    'les_m1_vlsm_ipv6',
+    'les_m1_osi_tcp',
+    'les_m2_bandwidth_units',
+    'les_m3_linux_permissions',
+    'les_m4_virtualization_containers',
+    'les_m5_raid_backup',
+    'les_m6_firewall_dmz',
+    'les_m6_crypto_pki',
+    'les_m6_dns_email_security',
+    'les_m7_sql_normalization',
+    'les_m8_cpm_wiso',
+  ];
+  for (const legacyId of legacyIds) {
+    assert.ok(ids.has(legacyId), `Legacy lesson ID missing: ${legacyId}`);
+  }
+});
+
+test('Classroom deterministic offline lab engines compute exact values', () => {
+  // 1. CIDR Subnet Slider
+  const cidr26 = computeCidrLabState('192.168.10.42', 26);
+  assert.equal(cidr26.subnetMask, '255.255.255.192');
+  assert.equal(cidr26.usableHosts, 62);
+  assert.equal(cidr26.parent24Tiles.length, 4);
+  assert.equal(cidr26.parent24Tiles[1].networkId, '192.168.10.64');
+  assert.equal(cidr26.parent24Tiles[1].broadcast, '192.168.10.127');
+
+  // 2. Electrical Circuit (Ohm's Law + Series/Parallel + 16A LS Breaker)
+  const ohmSingle = computeElectroCircuit(230, 100, 'single', 8, 0.35);
+  assert.equal(ohmSingle.totalResistanceOhm, 100);
+  assert.equal(ohmSingle.currentAmp, 2.3);
+  assert.equal(ohmSingle.powerWatt, 529);
+  assert.equal(ohmSingle.breakerTripped, false);
+
+  const ohmTrip = computeElectroCircuit(230, 10, 'single', 8, 0.35);
+  assert.equal(ohmTrip.breakerTripped, true); // 23A > 16A
+
+  const ohmSeries = computeElectroCircuit(24, 100, 'series', 8, 0.35);
+  assert.equal(ohmSeries.totalResistanceOhm, 200);
+  const ohmParallel = computeElectroCircuit(24, 100, 'parallel', 8, 0.35);
+  assert.equal(ohmParallel.totalResistanceOhm, 50);
+
+  // 3. Download & Binary vs Decimal units
+  const dl = computeDownloadAndUnits(1, 100); // 1 GiB (1.07 GB) @ 100 Mbit/s
+  assert.equal(dl.effectiveMBs, 12.5);
+  assert.equal(dl.decimalGB, 1.07);
+  assert.ok(dl.downloadSeconds >= 84 && dl.downloadSeconds <= 87);
+
+  // 4. Linux chmod Matrix
+  const chmod750 = computeChmodMatrix(
+    { r: true, w: true, x: true },
+    { r: true, w: false, x: true },
+    { r: false, w: false, x: false }
+  );
+  assert.equal(chmod750.octal, '750');
+  assert.equal(chmod750.symbolic, '-rwxr-x---');
+
+  // 5. Windows NTFS vs Share + Explicit Deny
+  const winRead = computeWindowsEffectiveAccess('full', 'read', false);
+  assert.equal(winRead.networkEffective, 'read');
+  assert.equal(winRead.localEffective, 'full');
+  const winDeny = computeWindowsEffectiveAccess('full', 'full', true);
+  assert.equal(winDeny.networkEffective, 'none');
+
+  // 6. RAID Failure Simulation (including RAID 10 mirror-pair death)
+  const r5Ok = computeRaidSimulation('RAID 5', 4, 4, [1]);
+  assert.equal(r5Ok.status, 'degraded');
+  assert.equal(r5Ok.usableCapacityTb, 12);
+  const r5Dead = computeRaidSimulation('RAID 5', 4, 4, [0, 1]);
+  assert.equal(r5Dead.status, 'failed');
+
+  const r10Safe = computeRaidSimulation('RAID 10', 4, 4, [0, 2]); // different mirror pairs
+  assert.equal(r10Safe.status, 'degraded');
+  const r10Dead = computeRaidSimulation('RAID 10', 4, 4, [0, 1]); // same mirror pair
+  assert.equal(r10Dead.status, 'failed');
+
+  // 7. Deterministic Hash Avalanche
+  const h1 = computeDeterministicHashHex('Hallo IHK');
+  const h2 = computeDeterministicHashHex('Hallo IHK!');
+  assert.equal(h1.length, 32);
+  assert.notEqual(h1, h2);
+
+  // 8. German Brutto -> Netto & social insurance pillars
+  const pay = computeGermanBruttoNetto(3500);
+  assert.ok(pay.netEur > 1800 && pay.netEur < 2800);
+  assert.ok(pay.pensionEur > 0 && pay.healthEur > 0 && pay.careEur > 0 && pay.unemploymentEur > 0);
+});
+
+test('Security hardening: JSON import blocks prototype pollution, oversized payloads, bad numbers, and SQL LIKE avoids ReDoS', () => {
+  // 1. Oversized payload rejection
+  const oversized = ' '.repeat(MAX_IMPORT_JSON_BYTES + 10);
+  assert.equal(validateImportJson(oversized), null);
+
+  // 2. Prototype pollution & hostile field sanitization
+  const hostilePayload =
+    '{"schemaVersion":4,"profile":{"displayName":"  <b>Admin</b>   Hero   With   VeryLongName12345  ","xp":-999,"level":99999,"credits":1e308,"lastActiveDate":"not-a-date"},"settings":{"masterVolume":5,"accentColor":"obsidian"},"activityHeatmap":{"__proto__":999,"constructor":42,"2026-12-10":5},"completedLessons":{"prototype":{"completed":true,"bestCheckScore":999,"maxCheckScore":3,"completedAt":"bad"},"les_ok":{"completed":true,"bestCheckScore":99,"maxCheckScore":3,"completedAt":"2026-12-10"}}}';
+  const imported = validateImportJson(hostilePayload);
+  assert.ok(imported !== null);
+  assert.equal(({} as Record<string, unknown>).polluted, undefined);
+  assert.equal(Object.prototype.hasOwnProperty.call(imported.activityHeatmap, '__proto__'), false);
+  assert.equal(Object.prototype.hasOwnProperty.call(imported.activityHeatmap, 'constructor'), false);
+  assert.equal(imported.activityHeatmap['2026-12-10'], 5);
+  assert.equal(Object.prototype.hasOwnProperty.call(imported.completedLessons, 'prototype'), false);
+  assert.equal(imported.completedLessons['les_ok'].bestCheckScore, 3);
+  assert.equal(imported.profile.xp, 0);
+  assert.equal(imported.profile.level, 999);
+  assert.equal(imported.profile.credits, 100_000_000);
+  assert.ok(imported.profile.displayName.length <= 28);
+  assert.match(imported.profile.lastActiveDate, /^\d{4}-\d{2}-\d{2}$/);
+  assert.equal(imported.settings.masterVolume, 1);
+
+  // 3. Linear-time SQL LIKE matching resists catastrophic backtracking
+  const t0 = Date.now();
+  const redosQuery =
+    "SELECT firma FROM kunden WHERE firma LIKE '%a%a%a%a%a%a%a%a%a%a%a%a%a%a%a%a%a%a%a%a%a%b';";
+  const res = executeSqlQuery(redosQuery, IHK_SQL_DB);
+  const elapsedMs = Date.now() - t0;
+  assert.equal(res.ok, true);
+  assert.ok(elapsedMs < 100, `SQL LIKE took ${elapsedMs}ms — expected linear-time execution`);
+
+  // 4. Normal SQL LIKE wildcard verification
+  const normalLike = executeSqlQuery("SELECT firma FROM kunden WHERE firma LIKE '%GmbH';", IHK_SQL_DB);
+  assert.equal(normalLike.ok, true);
+  assert.ok(normalLike.rows.length > 0);
+});
+
+test('Signed backup envelope verifies checksums, accepts legacy backups, and detects tampering', () => {
+  const baseState = normalizeLoadedState({});
+  baseState.profile.displayName = 'IT-33 Profi';
+  baseState.profile.xp = 420;
+
+  // 1. Signed export round-trip
+  const signedJson = createSignedSaveJson(baseState);
+  const verified = validateImportJsonDetailed(signedJson);
+  assert.ok(verified !== null);
+  assert.equal(verified.integrity, 'verified');
+  assert.equal(verified.state.profile.displayName, 'IT-33 Profi');
+  assert.equal(verified.state.profile.xp, 420);
+
+  // 2. Tampering flags integrity as 'tampered' while still sanitizing values safely
+  const tamperedJson = signedJson.replace('420', '999999');
+  const tampered = validateImportJsonDetailed(tamperedJson);
+  assert.ok(tampered !== null);
+  assert.equal(tampered.integrity, 'tampered');
+
+  // 3. Unsigned legacy raw PersistedState still imports safely
+  const legacy = validateImportJsonDetailed(JSON.stringify(baseState));
+  assert.ok(legacy !== null);
+  assert.equal(legacy.integrity, 'legacy');
+});
+
+test('Offline Practice Labs engines: Troubleshooting, CLI Parser, IHK Operator Rubric & PAP Trace Table', () => {
+  // 1. Troubleshooting partial credit
+  const ts = TROUBLESHOOTING_SCENARIOS[0];
+  const fullTs = evaluateTroubleshootingAttempt(ts.faultLineIndex, ts.correctFixIndex, ts);
+  assert.equal(fullTs.points, 10);
+  assert.equal(fullTs.passed, true);
+  const halfTs = evaluateTroubleshootingAttempt(ts.faultLineIndex, (ts.correctFixIndex + 1) % 4, ts);
+  assert.equal(halfTs.points, 5);
+  assert.equal(halfTs.passed, false);
+
+  // 2. CLI command parser supports flag-order tolerance, sudo prefix, and all 3 shells
+  const ssDrill = CLI_DRILLS.find((d) => d.id === 'cli_ss_ports')!;
+  assert.equal(evaluateCliCommand('sudo ss -pln -tu', ssDrill).passed, true);
+  assert.equal(evaluateCliCommand('ss -tulnp', ssDrill).passed, true);
+  assert.equal(evaluateCliCommand('ls -la', ssDrill).passed, false);
+
+  const psDrill = CLI_DRILLS.find((d) => d.id === 'cli_ps_testnet')!;
+  assert.equal(evaluateCliCommand('Test-NetConnection -Port 443 10.10.20.5', psDrill).passed, true);
+
+  const ciscoDrill = CLI_DRILLS.find((d) => d.id === 'cli_cisco_vlan')!;
+  assert.equal(evaluateCliCommand('switchport access vlan 20', ciscoDrill).passed, true);
+
+  // 3. Deterministic IHK Operator Rubric keyword matcher (umlaut-tolerant, zero AI)
+  const raidRubric = OPERATOR_RUBRIC_TASKS.find((r) => r.id === 'rub_raid_backup')!;
+  const rubricRes = evaluateRubricKeywords(
+    'RAID erhöht nur die Verfügbarkeit bei Festplattenausfall, schützt aber nicht vor Ransomware oder versehentlichem Löschen. 3-2-1-1-0: 3 Kopien, 2 Medien, 1 Offsite, 1 Offline/Immutable, 0 Restore-Fehler.',
+    raidRubric
+  );
+  assert.equal(rubricRes.detectedPoints, rubricRes.maxPoints);
+
+  // 4. PAP variable dry-run trace table grading
+  const pap = PAP_TRACE_TASKS[0];
+  const papFull = gradePapTraceTable(pap.expectedRows, pap);
+  assert.equal(papFull.points, 10);
+  assert.equal(papFull.passed, true);
+});
+
+test('Expansion questions, concept weaknesses, daily study plan & lesson deep-link integrity', () => {
+  const validLessonIds = new Set(CLASSROOM_LESSONS.map((l) => l.id));
+
+  for (const q of QUESTIONS_FISI_PRO_EXPANSION) {
+    assert.ok(q.relatedLessonId && validLessonIds.has(q.relatedLessonId), `Invalid lessonId on ${q.id}: ${q.relatedLessonId}`);
+    assert.ok(q.distractorFeedback && Object.keys(q.distractorFeedback).length >= 3, `Missing distractorFeedback on ${q.id}`);
+  }
+  for (const q of ALL_QUESTIONS) {
+    const mapped = getRelatedLessonIdForQuestion(q);
+    assert.ok(validLessonIds.has(mapped), `Mapped lessonId missing for ${q.id}: ${mapped}`);
+  }
+  for (const ts of TROUBLESHOOTING_SCENARIOS) {
+    if (ts.relatedLessonId) assert.ok(validLessonIds.has(ts.relatedLessonId), `Invalid lessonId on ${ts.id}`);
+  }
+  for (const cli of CLI_DRILLS) {
+    if (cli.relatedLessonId) assert.ok(validLessonIds.has(cli.relatedLessonId), `Invalid lessonId on ${cli.id}`);
+  }
+  for (const rub of OPERATOR_RUBRIC_TASKS) {
+    if (rub.relatedLessonId) assert.ok(validLessonIds.has(rub.relatedLessonId), `Invalid lessonId on ${rub.id}`);
+  }
+
+  const conceptRows = computeConceptWeaknesses(
+    { spf: { answered: 4, correct: 1 }, vlsm: { answered: 5, correct: 5 } },
+    ALL_QUESTIONS
+  );
+  assert.equal(conceptRows[0].tag, 'spf');
+  assert.equal(conceptRows[0].accuracyPct, 25);
+  assert.equal(conceptRows[0].recommendedLessonId, 'les_m6_dns_email_security');
+
+  const demoState = normalizeLoadedState({});
+  demoState.profile.examTargetDate = '2026-12-25';
+  const plan = generateDailyStudyPlan(demoState, ALL_QUESTIONS, new Date('2026-12-12T10:00:00Z'));
+  assert.equal(plan.daysUntilExam, 13);
+  assert.ok(plan.items.length >= 2);
+  assert.ok(plan.totalMinutes > 0);
+});
+
+test('Classroom Academy 2.0 visual simulators, Feynman evaluator & lesson note persistence', () => {
+  // 1. Packet Animator (TCP normal vs packet loss + DHCP DORA)
+  assert.equal(PACKET_SCENARIOS.length, 5);
+  const tcpNormal = getPacketScenarioSteps('tcp_handshake', false);
+  const tcpLoss = getPacketScenarioSteps('tcp_handshake', true);
+  assert.ok(tcpNormal.length >= 3);
+  assert.ok(tcpLoss.some((s) => s.dropped === true));
+  assert.equal(tcpNormal.some((s) => s.dropped === true), false);
+
+  // 2. VLAN & Routing Topology Simulator + Longest Prefix Match
+  const bcast = simulateNetworkTraffic(DEFAULT_TOPOLOGY_CONFIG, 'pc_a', 'broadcast');
+  assert.equal(bcast.delivered, true);
+  assert.equal(bcast.usedRouter, false);
+  assert.deepEqual(bcast.reachedHosts, ['pc_b']); // Only PC-B shares VLAN 10
+
+  const blockedInterVlan = simulateNetworkTraffic(
+    { ...DEFAULT_TOPOLOGY_CONFIG, interVlanRoutingEnabled: false },
+    'pc_a',
+    'ping',
+    'pc_c'
+  );
+  assert.equal(blockedInterVlan.delivered, false);
+
+  const routedInterVlan = simulateNetworkTraffic(DEFAULT_TOPOLOGY_CONFIG, 'pc_a', 'ping', 'pc_c');
+  assert.equal(routedInterVlan.delivered, true);
+  assert.equal(routedInterVlan.usedRouter, true);
+  assert.equal(routedInterVlan.ttlEnd, 63);
+
+  const lpmHost = computeLongestPrefixMatch('10.10.20.200', ROUTING_TABLE_SAMPLE);
+  assert.equal(lpmHost.prefixLen, 25);
+  const lpmDefault = computeLongestPrefixMatch('8.8.8.8', ROUTING_TABLE_SAMPLE);
+  assert.equal(lpmDefault.prefixLen, 0);
+
+  // 3. Code/Struktogramm & UML Stepper
+  assert.ok(CODE_PROGRAMS.length >= 4);
+  assert.ok(UML_DIAGRAMS.length >= 3);
+  for (const prog of CODE_PROGRAMS) {
+    assert.ok(prog.frames.length >= 4);
+  }
+
+  // 4. Wireshark Packet Inspector
+  assert.equal(WIRESHARK_CAPTURES.length, 4);
+  const dnsOnly = filterWiresharkPackets(WIRESHARK_CAPTURES[0].packets, 'dns');
+  assert.ok(dnsOnly.length >= 2 && dnsOnly.every((p) => p.protocol === 'DNS'));
+
+  // 5. Attack & Defense Simulator (vulnerable vs defended across all 4 scenarios)
+  assert.equal(ATTACK_SCENARIOS.length, 4);
+  for (const sc of ATTACK_SCENARIOS) {
+    const vuln = simulateAttackDefense(sc.id, false);
+    const safe = simulateAttackDefense(sc.id, true);
+    assert.equal(vuln.compromised, true, `${sc.id} should be compromised without defense`);
+    assert.equal(safe.compromised, false, `${sc.id} should be safe with defense`);
+  }
+
+  // 6. Offline Feynman Keyword Evaluator (umlaut-tolerant)
+  const feynman = evaluateFeynmanNote(
+    'Durch VLAN-Segmentierung trennen wir Broadcast-Domaenen und nutzen 802.1Q Trunks.',
+    ['VLAN', 'Broadcast-Domänen', '802.1Q', 'Router']
+  );
+  assert.deepEqual(feynman.matched, ['VLAN', 'Broadcast-Domänen', '802.1Q']);
+  assert.deepEqual(feynman.missing, ['Router']);
+  assert.ok(feynman.wordCount >= 8);
+
+  // 7. Persistence sanitization for lessonNotes, lessonObjectivesChecked, lessonInlineSolved
+  const sanitized = normalizeLoadedState({
+    schemaVersion: 4,
+    lessonNotes: {
+      __proto__: 'evil',
+      les_s0_electro_ohm: 'A'.repeat(2000),
+    },
+    lessonObjectivesChecked: {
+      constructor: [0],
+      les_s0_electro_ohm: [0, 0, 2, -1, 99],
+    },
+    lessonInlineSolved: {
+      prototype: ['bad'],
+      les_s0_electro_ohm: ['glossary_match', 'glossary_match', 'cloze_1'],
+    },
+  });
+  assert.equal(Object.prototype.hasOwnProperty.call(sanitized.lessonNotes, '__proto__'), false);
+  assert.equal(sanitized.lessonNotes.les_s0_electro_ohm.length, 1500);
+  assert.deepEqual(sanitized.lessonObjectivesChecked.les_s0_electro_ohm, [0, 2]);
+  assert.deepEqual(sanitized.lessonInlineSolved.les_s0_electro_ohm, ['glossary_match', 'cloze_1']);
+});
+
+test('RichTechText tokenizer safely parses inline code, explicit bold, and curated FISI terms', () => {
+  const tokens = tokenizeTechText(
+    'Mit `ipconfig /flushdns` auf Windows 11 und **Prepared Statements** gegen SQL-Injection.'
+  );
+  assert.ok(tokens.some((t) => t.kind === 'code' && t.value === 'ipconfig /flushdns'));
+  assert.ok(tokens.some((t) => t.kind === 'term' && t.value === 'Windows 11'));
+  assert.ok(tokens.some((t) => t.kind === 'term' && t.value === 'Prepared Statements'));
+  assert.ok(tokens.some((t) => t.kind === 'term' && t.value === 'SQL-Injection'));
+
+  // Raw HTML stays literal text (no HTML injection)
+  const htmlTokens = tokenizeTechText('<script>alert(1)</script> nutzt HTML5');
+  assert.equal(htmlTokens[0].kind, 'text');
+  assert.ok(htmlTokens[0].value.includes('<script>'));
+  assert.ok(htmlTokens.some((t) => t.kind === 'term' && t.value === 'HTML5'));
+});
+
+test('Schema v5 persistence migrates v4 heatmap to dailyActivity and sanitizes telemetry', () => {
+  const migrated = normalizeLoadedState({
+    schemaVersion: 4,
+    activityHeatmap: {
+      '2026-05-01': 12,
+      __proto__: 999,
+      'invalid-date': 5,
+    },
+    examHistory: [
+      {
+        id: 'ex-1',
+        date: '2026-05-01',
+        sectionId: 'ap1',
+        scorePct: 84,
+        grade: 2.0,
+        gradeInteger: 2,
+        passed: true,
+        durationSec: 1800,
+        questionsCount: 25,
+        correctCount: 21,
+        moduleBreakdown: {
+          M1: { answered: 10, correct: 9 },
+          M2: { answered: 15, correct: 12 },
+        },
+      },
+      null,
+      'invalid-entry',
+    ],
+    minigameStats: {
+      'subnet-blitz': {
+        sessions: 5,
+        totalAttempts: 20,
+        totalCorrect: 18,
+        bestScore: 100,
+        lastScore: 95,
+        totalDurationSec: 300,
+        lastPlayedDate: '2026-05-01',
+        recentScores: [80, 90, 95],
+      },
+      __proto__: { sessions: 99 },
+    },
+    learningTelemetry: {
+      mistakesAdded: 14,
+      mistakesResolved: 10,
+      highConfidenceCorrect: 16,
+      highConfidenceWrong: 4,
+      lowConfidenceCorrect: 3,
+      lowConfidenceWrong: 5,
+    },
+  });
+
+  assert.equal(migrated.schemaVersion, 5);
+  assert.ok(migrated.dailyActivity['2026-05-01']);
+  assert.equal(migrated.dailyActivity['2026-05-01'].questionsAnswered, 12);
+  assert.equal(Object.prototype.hasOwnProperty.call(migrated.dailyActivity, '__proto__'), false);
+  assert.equal(migrated.examHistory.length, 1);
+  assert.equal(migrated.examHistory[0].scorePct, 84);
+  assert.equal(migrated.minigameStats['subnet-blitz']?.bestScore, 100);
+  assert.equal(Object.prototype.hasOwnProperty.call(migrated.minigameStats, '__proto__'), false);
+  assert.equal(migrated.learningTelemetry.mistakesResolved, 10);
+  assert.equal(migrated.learningTelemetry.highConfidenceCorrect, 16);
+});
+
+test('telemetryHelpers and analyticsEngine compute IHK forecast, rhythm, memory health, and coach insights', () => {
+  assert.equal(getTimeOfDaySlot(new Date(2026, 4, 10, 8, 0, 0)), 'morning');
+  assert.equal(getTimeOfDaySlot(new Date(2026, 4, 10, 14, 0, 0)), 'afternoon');
+  assert.equal(getTimeOfDaySlot(new Date(2026, 4, 10, 19, 0, 0)), 'evening');
+  assert.equal(getTimeOfDaySlot(new Date(2026, 4, 10, 2, 0, 0)), 'night');
+
+  const base = normalizeLoadedState({});
+  const day1 = new Date(2026, 4, 8, 9, 0, 0);
+  const todayDate = new Date(2026, 4, 10, 19, 30, 0);
+  const todayStr = '2026-05-10';
+
+  base.dailyActivity = applyDailyActivityDelta(base.dailyActivity, day1, {
+    studySeconds: 1800,
+    questionsAnswered: 10,
+    questionsCorrect: 8,
+    xpEarned: 150,
+  });
+  base.dailyActivity = applyDailyActivityDelta(base.dailyActivity, todayDate, {
+    studySeconds: 2400,
+    questionsAnswered: 12,
+    questionsCorrect: 10,
+    flashcardsReviewed: 6,
+    lessonsCompleted: 1,
+    xpEarned: 240,
+  });
+  for (const s of [60, 70, 90, 100]) {
+    base.minigameStats = applyMinigameStatUpdate(base.minigameStats, 'subnet-blitz', {
+      attempts: 10,
+      correct: Math.round(s / 10),
+      score: s,
+      durationSec: 110,
+      dateStr: todayStr,
+    });
+  }
+
+  base.examSectionScores.ap1 = 86;
+  base.examHistory.push({
+    id: 'exam-ap1-1',
+    date: todayStr,
+    sectionId: 'ap1',
+    scorePct: 86,
+    grade: 2.0,
+    gradeInteger: 2,
+    passed: true,
+    durationSec: 1400,
+    questionsCount: 25,
+    correctCount: 22,
+    moduleBreakdown: {
+      M1: { answered: 10, correct: 9 },
+      M2: { answered: 15, correct: 13 },
+    },
+  });
+
+  base.sm2Cards = {
+    fc_1: { ...createInitialSm2State('fc_1'), interval: 21, repetitions: 4, nextReviewDate: '2026-05-31' },
+    fc_2: { ...createInitialSm2State('fc_2'), interval: 6, repetitions: 2, nextReviewDate: '2026-05-12' },
+    fc_3: { ...createInitialSm2State('fc_3'), interval: 1, repetitions: 1, nextReviewDate: '2026-05-10' },
+  };
+  base.mistakeVault = ['m2_q1'];
+  base.learningTelemetry = {
+    mistakesAdded: 5,
+    mistakesResolved: 4,
+    highConfidenceCorrect: 9,
+    highConfidenceWrong: 1,
+    lowConfidenceCorrect: 2,
+    lowConfidenceWrong: 2,
+  };
+
+  const tf7 = computeTimeframeAnalytics(base, '7d', todayDate);
+  assert.equal(tf7.activeDays, 2);
+  assert.equal(tf7.studyMinutes, 70);
+  assert.equal(tf7.questionsAnswered, 22);
+  assert.equal(tf7.questionsCorrect, 18);
+  assert.equal(tf7.accuracyPct, 82);
+  assert.equal(tf7.bestTimeOfDay?.slot, 'evening');
+  assert.equal(tf7.dailySeries.length, 7);
+
+  const forecast = computeIhkForecast(base, ALL_QUESTIONS);
+  assert.equal(forecast.areas.length, 5);
+  const ap1Area = forecast.areas.find((a) => a.sectionId === 'ap1');
+  assert.ok(ap1Area && ap1Area.source === 'exam' && ap1Area.points === 86);
+  assert.equal(forecast.grade, gradeIhkPoints(forecast.weightedPoints).grade);
+
+  const memory = computeMemoryHealth(base, todayDate);
+  assert.equal(memory.masteredCount, 1);
+  assert.equal(memory.consolidatingCount, 1);
+  assert.equal(memory.learningCount, 1);
+  assert.equal(memory.dueTodayCount, 1);
+  assert.equal(memory.upcomingDue7Days.length, 7);
+  assert.equal(memory.recoveryRatePct, 80);
+  // (9 highCorrect + 2 lowWrong) / 14 total = 79%
+  assert.equal(memory.confidenceStats.calibrationPct, 79);
+
+  const games = computeMinigameOverview(base);
+  const subnet = games.find((g) => g.gameId === 'subnet-blitz');
+  assert.ok(subnet && subnet.sessions === 4 && subnet.bestScore === 100 && subnet.trend === 'up');
+
+  const subjects = computeClassroomSubjectProgress(base, CLASSROOM_LESSONS);
+  assert.equal(subjects.length, CLASSROOM_SUBJECTS.length);
+
+  const modules = computeAllModuleMastery(base.moduleStats, ALL_QUESTIONS);
+  const weaknesses = computeConceptWeaknesses(base.conceptStats, ALL_QUESTIONS);
+  const coach = generatePsychologyCoach(base, forecast, memory, tf7, modules, weaknesses);
+  assert.ok(coach.length >= 2 && coach.length <= 4);
+  for (const insight of coach) {
+    assert.ok(insight.title.de.length > 0 && insight.title.en.length > 0);
+    assert.ok(insight.observation.de.length > 0 && insight.observation.en.length > 0);
+    assert.ok(insight.whyItHelps.de.length > 0 && insight.whyItHelps.en.length > 0);
+    assert.ok(insight.ctaLabel.de.length > 0 && insight.ctaLabel.en.length > 0);
+  }
+});
+
+test('Subnetting Studio: Magic Number block visualizer info, IPv4 validator & IHK VLSM Host-to-CIDR sizing', () => {
+  assert.equal(isValidIpv4('192.168.10.142'), true);
+  assert.equal(isValidIpv4('256.1.1.1'), false);
+  assert.equal(isValidIpv4('10.0.1'), false);
+
+  const b26 = computeSubnetBlockInfo('192.168.10.142', 26);
+  assert.equal(b26.interestingOctetIndex, 3);
+  assert.equal(b26.maskOctet, 192);
+  assert.equal(b26.blockSize, 64);
+  assert.equal(b26.blockStart, 128);
+  assert.equal(b26.blockEnd, 191);
+  assert.equal(b26.fixedPrefix, '192.168.10.');
+  assert.equal(b26.blocks.length, 4);
+
+  const b22 = computeSubnetBlockInfo('10.20.35.99', 22);
+  assert.equal(b22.interestingOctetIndex, 2);
+  assert.equal(b22.maskOctet, 252);
+  assert.equal(b22.blockSize, 4);
+  assert.equal(b22.blockStart, 32);
+  assert.equal(b22.blockEnd, 35);
+  assert.equal(b22.fixedPrefix, '10.20.');
+
+  const s2 = solveSubnetSizing(2);
+  assert.equal(s2.cidr, 30);
+  assert.equal(s2.subnetMask, '255.255.255.252');
+  assert.equal(s2.usableHosts, 2);
+
+  const s50 = solveSubnetSizing(50);
+  assert.equal(s50.cidr, 26);
+  assert.equal(s50.subnetMask, '255.255.255.192');
+  assert.equal(s50.usableHosts, 62);
+
+  const s63 = solveSubnetSizing(63);
+  assert.equal(s63.cidr, 25);
+  assert.equal(s63.usableHosts, 126);
+
+  const s300 = solveSubnetSizing(300);
+  assert.equal(s300.cidr, 23);
+  assert.equal(s300.subnetMask, '255.255.254.0');
+  assert.equal(s300.usableHosts, 510);
+
+  const gen = generateSubnetSizingProblem(2, () => 0.5);
+  assert.ok(gen.usableHosts >= gen.requiredHosts);
+  assert.ok(gen.cidr >= 16 && gen.cidr <= 30);
+});
+
+test('RAID & Backup Studio: interactive RAID fault-survival simulation & 7-day backup timeline blocks', () => {
+  assert.equal(evaluateRaidArraySurvival('RAID 0', 4, 4, []).status, 'healthy');
+  assert.equal(evaluateRaidArraySurvival('RAID 0', 4, 4, [1]).status, 'failed');
+
+  const r5One = evaluateRaidArraySurvival('RAID 5', 4, 4, [2]);
+  assert.equal(r5One.status, 'degraded');
+  assert.equal(r5One.netCapacityTb, 12);
+  assert.equal(evaluateRaidArraySurvival('RAID 5', 4, 4, [0, 2]).status, 'failed');
+
+  assert.equal(evaluateRaidArraySurvival('RAID 6', 6, 4, [1, 4]).status, 'degraded');
+  assert.equal(evaluateRaidArraySurvival('RAID 6', 6, 4, [0, 2, 5]).status, 'failed');
+
+  // RAID 10 mirror-pair awareness: pair 0 = [0,1], pair 1 = [2,3]
+  assert.equal(evaluateRaidArraySurvival('RAID 10', 4, 4, [0, 2]).status, 'degraded');
+  assert.equal(evaluateRaidArraySurvival('RAID 10', 4, 4, [0, 1]).status, 'failed');
+
+  const incBlocks = computeDailyBackupSizes('Incremental', 500, 40, 7);
+  assert.equal(incBlocks.length, 7);
+  assert.equal(incBlocks.reduce((acc, b) => acc + b.sizeGb, 0), 740);
+  assert.equal(incBlocks.filter((b) => b.neededForFinalRestore).length, 7);
+
+  const diffBlocks = computeDailyBackupSizes('Differential', 500, 40, 7);
+  assert.equal(diffBlocks.reduce((acc, b) => acc + b.sizeGb, 0), 500 + 21 * 40);
+  assert.equal(diffBlocks.filter((b) => b.neededForFinalRestore).length, 2);
+  assert.equal(diffBlocks[0].neededForFinalRestore, true);
+  assert.equal(diffBlocks[6].neededForFinalRestore, true);
+});
+
+test('Rapid Quiz 2.0: 300+ IHK questions with psychometric length balance (no longest-answer bias)', () => {
+  assert.ok(ALL_QUESTIONS.length >= 300, `Expected >=300 questions, got ${ALL_QUESTIONS.length}`);
+
+  const stats = computeOptionLengthBiasStats(ALL_QUESTIONS);
+  assert.ok(
+    stats.totalSingleChoice >= 275,
+    `Expected >=275 single-choice questions, got ${stats.totalSingleChoice}`
+  );
+  assert.ok(
+    stats.longestIsCorrectRateDe <= 0.35,
+    `DE longest-is-correct rate too high: ${(stats.longestIsCorrectRateDe * 100).toFixed(1)}%`
+  );
+  assert.ok(
+    stats.longestIsCorrectRateEn <= 0.35,
+    `EN longest-is-correct rate too high: ${(stats.longestIsCorrectRateEn * 100).toFixed(1)}%`
+  );
+  assert.ok(
+    stats.extremeLengthGapRateDe <= 0.15,
+    `DE extreme length gap rate too high: ${(stats.extremeLengthGapRateDe * 100).toFixed(1)}%`
+  );
+  assert.ok(
+    stats.extremeLengthGapRateEn <= 0.15,
+    `EN extreme length gap rate too high: ${(stats.extremeLengthGapRateEn * 100).toFixed(1)}%`
+  );
+});
+
+test('Rapid Quiz 2.0: option shuffling remaps correctIndices & distractorFeedback accurately and distributes positions', () => {
+  const withFeedback = ALL_QUESTIONS.find(
+    (q) => q.type === 'single' && q.options.length === 4 && q.distractorFeedback
+  )!;
+  assert.ok(withFeedback, 'Expected a single-choice question with distractorFeedback');
+
+  const origCorrectText = withFeedback.options[withFeedback.correctIndices[0]].de;
+  const origFeedbackPairs = Object.entries(withFeedback.distractorFeedback!).map(([idx, text]) => ({
+    optionText: withFeedback.options[Number(idx)].de,
+    feedbackDe: text.de,
+  }));
+
+  const positionHits = [0, 0, 0, 0];
+  let seed = 1337;
+  const seededRng = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+
+  for (let i = 0; i < 400; i++) {
+    const shuffled = shuffleQuestionOptions(withFeedback, seededRng);
+    assert.equal(shuffled.options.length, withFeedback.options.length);
+    const newCorrectIdx = shuffled.correctIndices[0];
+    assert.equal(shuffled.options[newCorrectIdx].de, origCorrectText);
+    positionHits[newCorrectIdx] += 1;
+
+    for (const pair of origFeedbackPairs) {
+      const mappedIdx = shuffled.options.findIndex((o) => o.de === pair.optionText);
+      assert.ok(mappedIdx >= 0);
+      assert.equal(shuffled.distractorFeedback?.[mappedIdx]?.de, pair.feedbackDe);
+    }
+  }
+
+  // Over 400 shuffles, every slot 0..3 must appear meaningfully (no fixed position bias)
+  for (let slot = 0; slot < 4; slot++) {
+    assert.ok(
+      positionHits[slot] >= 60 && positionHits[slot] <= 140,
+      `Position ${slot} hit count out of expected uniform range: ${positionHits[slot]}`
+    );
+  }
+});
+
+test('Rapid Quiz 2.0: true random queue respects anti-repeat deck memory and wraps cleanly', () => {
+  const samplePool = ALL_QUESTIONS.slice(0, 20);
+  let seed = 42;
+  const seededRng = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+
+  // Round 1: draw 8 of 20
+  const r1 = buildTrueRandomQueue(samplePool, 8, [], seededRng);
+  assert.equal(r1.queue.length, 8);
+  assert.equal(new Set(r1.queue.map((q) => q.id)).size, 8);
+  assert.equal(r1.nextRecentIds.length, 8);
+
+  // Round 2: draw next 8 — zero overlap with Round 1
+  const r2 = buildTrueRandomQueue(samplePool, 8, r1.nextRecentIds, seededRng);
+  assert.equal(r2.queue.length, 8);
+  const r1Ids = new Set(r1.queue.map((q) => q.id));
+  assert.ok(r2.queue.every((q) => !r1Ids.has(q.id)), 'Round 2 must not repeat Round 1 questions');
+  assert.equal(r2.nextRecentIds.length, 16);
+
+  // Round 3: only 4 unseen left -> draws remaining 4 unseen + wraps cleanly for the other 4
+  const r3 = buildTrueRandomQueue(samplePool, 8, r2.nextRecentIds, seededRng);
+  assert.equal(r3.queue.length, 8);
+  assert.equal(new Set(r3.queue.map((q) => q.id)).size, 8);
+  assert.equal(r3.nextRecentIds.length, 8, 'After wrapping, deck memory resets to the new round');
+
+  // Verify buildRapidQuizSessionQueue supports both random and adaptive modes cleanly
+  const emptyStats = {
+    M1: { answered: 0, correct: 0, avgResponseTimeMs: 0, answeredQuestionIds: [] },
+    M2: { answered: 0, correct: 0, avgResponseTimeMs: 0, answeredQuestionIds: [] },
+    M3: { answered: 0, correct: 0, avgResponseTimeMs: 0, answeredQuestionIds: [] },
+    M4: { answered: 0, correct: 0, avgResponseTimeMs: 0, answeredQuestionIds: [] },
+    M5: { answered: 0, correct: 0, avgResponseTimeMs: 0, answeredQuestionIds: [] },
+    M6: { answered: 0, correct: 0, avgResponseTimeMs: 0, answeredQuestionIds: [] },
+    M7: { answered: 0, correct: 0, avgResponseTimeMs: 0, answeredQuestionIds: [] },
+    M8: { answered: 0, correct: 0, avgResponseTimeMs: 0, answeredQuestionIds: [] },
+  };
+  const sessionRandom = buildRapidQuizSessionQueue({
+    allQuestions: ALL_QUESTIONS,
+    scope: 'MIXED',
+    selectionMode: 'random',
+    track: 'ALL',
+    taskKind: 'ALL',
+    queueSize: 12,
+    moduleStats: emptyStats,
+    mistakeVault: [],
+    sm2Cards: {},
+    recentIds: [],
+    rng: seededRng,
+  });
+  assert.equal(sessionRandom.queue.length, 12);
+
+  const sessionAdaptive = buildRapidQuizSessionQueue({
+    allQuestions: ALL_QUESTIONS,
+    scope: 'MIXED',
+    selectionMode: 'adaptive',
+    track: 'AP2',
+    taskKind: 'THEORY',
+    queueSize: 8,
+    moduleStats: emptyStats,
+    mistakeVault: [],
+    sm2Cards: {},
+    recentIds: [],
+    rng: seededRng,
+  });
+  assert.equal(sessionAdaptive.queue.length, 8);
+  assert.ok(sessionAdaptive.queue.every((q) => q.examPart !== 'AP1'));
+});
+
+test('Flashcard Forge 2.0: 156 atomic Blitz-Karten across 6 decks with strict brevity & bidirectional coverage', () => {
+  assert.ok(
+    CORE_FLASHCARDS.length >= 150,
+    `Expected >= 150 atomic flashcards, got ${CORE_FLASHCARDS.length}`
+  );
+  assert.equal(FLASHCARD_DECKS.length, 6);
+
+  const ids = new Set<string>();
+  const deckCounts: Record<string, number> = {
+    ports: 0,
+    osi: 0,
+    ip_cidr: 0,
+    cli_sql: 0,
+    infra_sec: 0,
+    wiso_ihk: 0,
+  };
+  let reversibleCount = 0;
+
+  for (const card of CORE_FLASHCARDS) {
+    assert.ok(!ids.has(card.id), `Duplicate flashcard ID: ${card.id}`);
+    ids.add(card.id);
+    assert.ok(card.deckId && card.deckId in deckCounts, `Invalid deckId on ${card.id}`);
+    deckCounts[card.deckId] += 1;
+
+    // Strict brevity guard: atomic Blitz-Karten must never regress into long paragraphs
+    assert.ok(card.front.de.trim().length > 0 && card.front.de.length <= 95, `front.de too long on ${card.id}: ${card.front.de.length}`);
+    assert.ok(card.front.en.trim().length > 0 && card.front.en.length <= 95, `front.en too long on ${card.id}: ${card.front.en.length}`);
+    assert.ok(card.back.de.trim().length > 0 && card.back.de.length <= 110, `back.de too long on ${card.id}: ${card.back.de.length}`);
+    assert.ok(card.back.en.trim().length > 0 && card.back.en.length <= 110, `back.en too long on ${card.id}: ${card.back.en.length}`);
+    assert.ok(card.examTip.de.trim().length > 0 && card.examTip.de.length <= 125, `examTip.de too long on ${card.id}: ${card.examTip.de.length}`);
+    assert.ok(card.examTip.en.trim().length > 0 && card.examTip.en.length <= 125, `examTip.en too long on ${card.id}: ${card.examTip.en.length}`);
+
+    if (card.reverseFront && card.reverseBack) {
+      reversibleCount += 1;
+      assert.ok(card.reverseFront.de.length <= 95 && card.reverseFront.en.length <= 95);
+      assert.ok(card.reverseBack.de.length <= 110 && card.reverseBack.en.length <= 110);
+    }
+  }
+
+  assert.ok(deckCounts.ports >= 25, `ports deck too small: ${deckCounts.ports}`);
+  assert.ok(deckCounts.osi >= 25, `osi deck too small: ${deckCounts.osi}`);
+  assert.ok(deckCounts.ip_cidr >= 20, `ip_cidr deck too small: ${deckCounts.ip_cidr}`);
+  assert.ok(deckCounts.cli_sql >= 20, `cli_sql deck too small: ${deckCounts.cli_sql}`);
+  assert.ok(deckCounts.infra_sec >= 20, `infra_sec deck too small: ${deckCounts.infra_sec}`);
+  assert.ok(deckCounts.wiso_ihk >= 18, `wiso_ihk deck too small: ${deckCounts.wiso_ihk}`);
+  assert.ok(reversibleCount >= 100, `Expected strong bidirectional coverage, got ${reversibleCount}`);
+});
+
+test('Flashcard Forge 2.0: bidirectional projection, SM-2 due prioritization, free practice fill & legacy fc_core cleanup', () => {
+  const reversibleCard = CORE_FLASHCARDS.find((c) => c.reverseFront && c.reverseBack);
+  assert.ok(reversibleCard);
+
+  const normalProj = resolveFlashcardSides(reversibleCard, 'normal');
+  assert.equal(normalProj.isReversed, false);
+  assert.equal(normalProj.prompt.de, reversibleCard.front.de);
+  assert.equal(normalProj.answer.de, reversibleCard.back.de);
+
+  const reverseProj = resolveFlashcardSides(reversibleCard, 'reverse');
+  assert.equal(reverseProj.isReversed, true);
+  assert.equal(reverseProj.prompt.de, reversibleCard.reverseFront!.de);
+  assert.equal(reverseProj.answer.de, reversibleCard.reverseBack!.de);
+
+  const mixedNormal = resolveFlashcardSides(reversibleCard, 'mixed', () => 0.1);
+  const mixedReverse = resolveFlashcardSides(reversibleCard, 'mixed', () => 0.9);
+  assert.equal(mixedNormal.isReversed, false);
+  assert.equal(mixedReverse.isReversed, true);
+
+  // Non-reversible card gracefully falls back to normal even in reverse mode
+  const oneWayCard = { ...reversibleCard, reverseFront: undefined, reverseBack: undefined };
+  const oneWayProj = resolveFlashcardSides(oneWayCard, 'reverse');
+  assert.equal(oneWayProj.isReversed, false);
+  assert.equal(oneWayProj.prompt.de, oneWayCard.front.de);
+
+  // Due prioritization & free-practice fill
+  const sampleDeck = CORE_FLASHCARDS.slice(0, 12);
+  const today = new Date('2026-06-15T12:00:00Z');
+  const sm2Map: Record<string, ReturnType<typeof createInitialSm2State>> = {};
+  for (let i = 0; i < sampleDeck.length; i++) {
+    const c = sampleDeck[i];
+    const base = createInitialSm2State(c.id, today);
+    // Only first 3 cards are due today; remaining 9 scheduled in the future
+    sm2Map[c.id] =
+      i < 3
+        ? { ...base, nextReviewDate: '2026-06-14' }
+        : { ...base, repetitions: 2, interval: 6, nextReviewDate: '2026-06-25' };
+  }
+
+  const session = buildFlashcardSessionQueue({
+    cards: sampleDeck,
+    sm2Cards: sm2Map,
+    roundSize: 8,
+    direction: 'normal',
+    fillWithPractice: true,
+    today,
+    rng: () => 0.42,
+  });
+  assert.equal(session.queue.length, 8);
+  assert.equal(session.dueUsedCount, 3);
+  assert.equal(session.isFreePractice, false);
+  // First 3 items must be the due cards
+  const first3Ids = new Set(session.queue.slice(0, 3).map((item) => item.card.id));
+  assert.ok(sampleDeck.slice(0, 3).every((c) => first3Ids.has(c.id)));
+
+  // Deck progress stats & human interval labels
+  const stats = computeDeckStats(sampleDeck, sm2Map, today);
+  assert.equal(stats.total, 12);
+  assert.equal(stats.due, 3);
+  assert.equal(stats.mastered, 9);
+  assert.equal(stats.masteryPct, 75);
+  assert.equal(formatReviewInterval(0, 'de'), 'nochmal');
+  assert.equal(formatReviewInterval(1, 'de'), '1 Tag');
+  assert.equal(formatReviewInterval(4, 'de'), '4 Tage');
+  assert.equal(formatReviewInterval(1, 'en'), '1 day');
+  assert.equal(formatReviewInterval(4, 'en'), '4 days');
+
+  // Legacy retired fc_core_* SM-2 entries are dropped cleanly while custom user cards survive
+  const hydrated = normalizeLoadedState({
+    schemaVersion: 5,
+    sm2Cards: {
+      fc_core_legacy_999: {
+        id: 'fc_core_legacy_999',
+        easeFactor: 2.5,
+        interval: 4,
+        repetitions: 2,
+        nextReviewDate: '2026-06-20',
+      },
+      fc_q_custom_1: {
+        id: 'fc_q_custom_1',
+        easeFactor: 2.4,
+        interval: 2,
+        repetitions: 1,
+        nextReviewDate: '2026-06-16',
+        customFront: { de: 'Eigene Frage', en: 'Custom Question' },
+        customBack: { de: 'Eigene Antwort', en: 'Custom Answer' },
+      },
+    },
+  });
+  assert.equal('fc_core_legacy_999' in hydrated.sm2Cards, false);
+  assert.equal('fc_q_custom_1' in hydrated.sm2Cards, true);
+  assert.equal(hydrated.sm2Cards.fc_q_custom_1.customFront?.de, 'Eigene Frage');
+});
+
+
+
+
+
+
+
+

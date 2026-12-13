@@ -1,0 +1,333 @@
+import type { ExamSectionId, LocalizedText } from '../types/core';
+import type { Question } from '../types/curriculum';
+import type { ExamPreset, IhkGradeResult, IhkOverallPassResult } from '../types/games';
+import { examPartMatchesTrack } from './masteryEngine';
+
+export const EXAM_PRESETS: ExamPreset[] = [
+  {
+    id: 'ap1',
+    examPart: 'AP1',
+    sectionId: 'ap1',
+    title: {
+      de: 'IHK AP1 · Einrichten eines IT-Arbeitsplatzes',
+      en: 'IHK AP1 · IT Workstation & Fundamentals',
+    },
+    subtitle: {
+      de: 'Hardware, Datenraten, Ergonomie, Grundnetzwerk, DSGVO, Lastenheft & Kalkulation',
+      en: 'Hardware, transfer math, ergonomics, core networking, GDPR, specs & pricing',
+    },
+    weightLabel: { de: '20 % der Gesamtnote', en: '20% of Final Grade' },
+    questionCount: 24,
+    durationMinutes: 45,
+    modules: ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8'],
+    embeddedCaseTasks: 2,
+  },
+  {
+    id: 'ap2_part1',
+    examPart: 'AP2',
+    sectionId: 'ap2_part1',
+    title: {
+      de: 'IHK AP2 Teil 1 · Planen & Umsetzen (FISI)',
+      en: 'IHK AP2 Part 1 · Planning & Implementation',
+    },
+    subtitle: {
+      de: 'VLSM, IPv6, VLAN, OSPF, Server/AD/Linux, Virtualisierung, Cloud, RAID & Backup',
+      en: 'VLSM, IPv6, VLAN, OSPF, Server/AD/Linux, Virtualization, Cloud, RAID & Backup',
+    },
+    weightLabel: { de: '10 % der Gesamtnote', en: '10% of Final Grade' },
+    questionCount: 24,
+    durationMinutes: 45,
+    modules: ['M1', 'M3', 'M4', 'M5'],
+    embeddedCaseTasks: 2,
+  },
+  {
+    id: 'ap2_part2',
+    examPart: 'AP2',
+    sectionId: 'ap2_part2',
+    title: {
+      de: 'IHK AP2 Teil 2 · Konzeption & Administration',
+      en: 'IHK AP2 Part 2 · Architecture & Security',
+    },
+    subtitle: {
+      de: 'Firewall, DMZ, VPN, PKI, BSI-Grundschutz, Kerberos, SQL, ERM/3NF & Monitoring',
+      en: 'Firewall, DMZ, VPN, PKI, BSI security, Kerberos, SQL, ERM/3NF & monitoring',
+    },
+    weightLabel: { de: '10 % der Gesamtnote', en: '10% of Final Grade' },
+    questionCount: 24,
+    durationMinutes: 45,
+    modules: ['M6', 'M7', 'M3', 'M1'],
+    embeddedCaseTasks: 2,
+  },
+  {
+    id: 'ap2_wiso',
+    examPart: 'AP2',
+    sectionId: 'ap2_wiso',
+    title: {
+      de: 'IHK AP2 Teil 3 · WiSo, Recht & BWL',
+      en: 'IHK AP2 Part 3 · WiSo, Labor Law & Economics',
+    },
+    subtitle: {
+      de: 'BBiG, BGB § 622, BetrVG, Sozialversicherung, Rechtsformen, Netzplan & DSGVO',
+      en: 'BBiG, BGB § 622, Works Council, social insurance, legal forms, CPM & GDPR',
+    },
+    weightLabel: { de: '10 % der Gesamtnote', en: '10% of Final Grade' },
+    questionCount: 20,
+    durationMinutes: 30,
+    modules: ['M8', 'M6'],
+    embeddedCaseTasks: 1,
+  },
+  {
+    id: 'ap2_sys',
+    examPart: 'AP2',
+    sectionId: 'ap2_part1',
+    title: {
+      de: 'IHK AP2 Gesamt-Mix (Teil 1 + Teil 2)',
+      en: 'IHK AP2 Combined Mock (Parts 1 & 2)',
+    },
+    subtitle: {
+      de: 'Kompletter technischer FISI-Durchlauf über alle AP2-Kernmodule inkl. Fallaufgaben',
+      en: 'Full technical FISI run across all AP2 core modules including case tasks',
+    },
+    weightLabel: { de: 'Teil 1 & 2 (20 %)', en: 'Parts 1 & 2 (20%)' },
+    questionCount: 36,
+    durationMinutes: 60,
+    modules: ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7'],
+    embeddedCaseTasks: 3,
+  },
+  {
+    id: 'quick',
+    examPart: 'AP1/AP2',
+    title: {
+      de: 'FISI Quick-Check (AP1 & AP2 Mix)',
+      en: 'FISI Quick Check (AP1 & AP2 Mix)',
+    },
+    subtitle: {
+      de: 'Kompakter 15-Minuten-Sprint quer durch alle 8 FISI-Kernmodule',
+      en: 'Compact 15-minute diagnostic sprint across all 8 FISI core modules',
+    },
+    weightLabel: { de: 'Schnelltest', en: 'Diagnostic' },
+    questionCount: 15,
+    durationMinutes: 15,
+    modules: ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8'],
+    embeddedCaseTasks: 1,
+  },
+];
+
+/**
+ * Selects exam-accurate question pool strictly matching preset examPart (AP1 vs AP2) and modules.
+ */
+export function buildExamQuestionPool(allQuestions: Question[], preset: ExamPreset): Question[] {
+  const track = preset.examPart === 'AP1' ? 'AP1' : preset.examPart === 'AP2' ? 'AP2' : 'ALL';
+  const strictMatches = allQuestions.filter(
+    (q) => preset.modules.includes(q.moduleId) && examPartMatchesTrack(q.examPart, track)
+  );
+  if (strictMatches.length >= preset.questionCount) {
+    return strictMatches;
+  }
+  const moduleMatches = allQuestions.filter((q) => preset.modules.includes(q.moduleId));
+  return moduleMatches.length > 0 ? moduleMatches : allQuestions;
+}
+
+export interface QuestionPartialScore {
+  earnedPoints: number;
+  maxPoints: number;
+  status: 'full' | 'partial' | 'wrong';
+}
+
+/**
+ * Realistic IHK partial-credit scoring (2 points per question):
+ * - Single-choice: 2 pts exact match, else 0.
+ * - Multi-select: proportional credit based on (correctPicks - wrongPicks) / expected.length,
+ *   rounded to nearest 0.5 pt, clamped to [0, 2]. Full 2 pts only on exact match.
+ */
+export function scoreExamQuestionPartialCredit(
+  q: Question,
+  pickedIndices: number[]
+): QuestionPartialScore {
+  const maxPoints = 2;
+  const picked = Array.from(new Set(pickedIndices)).sort((a, b) => a - b);
+  const expected = Array.from(new Set(q.correctIndices)).sort((a, b) => a - b);
+
+  const exactMatch =
+    picked.length === expected.length && expected.every((v, idx) => v === picked[idx]);
+  if (exactMatch) {
+    return { earnedPoints: maxPoints, maxPoints, status: 'full' };
+  }
+
+  if (q.type !== 'multi' || expected.length <= 1 || picked.length === 0) {
+    return { earnedPoints: 0, maxPoints, status: 'wrong' };
+  }
+
+  const expectedSet = new Set(expected);
+  let hits = 0;
+  let wrongPicks = 0;
+  for (const idx of picked) {
+    if (expectedSet.has(idx)) hits += 1;
+    else wrongPicks += 1;
+  }
+
+  const netRatio = Math.max(0, (hits - wrongPicks) / expected.length);
+  // Round to 0.5 steps, cap strictly below maxPoints (1.5 max for partial)
+  const rawEarned = Math.round(netRatio * maxPoints * 2) / 2;
+  const earnedPoints = Math.min(maxPoints - 0.5, Math.max(0, rawEarned));
+  return {
+    earnedPoints,
+    maxPoints,
+    status: earnedPoints > 0 ? 'partial' : 'wrong',
+  };
+}
+
+/**
+ * Official IHK 100-Point Grading Scale (IHK-Notenschlüssel):
+ * 92–100: Note 1 (sehr gut)
+ * 81–91:  Note 2 (gut)
+ * 67–80:  Note 3 (befriedigend)
+ * 50–66:  Note 4 (ausreichend)
+ * 30–49:  Note 5 (mangelhaft)
+ *  0–29:  Note 6 (ungenügend)
+ */
+export function gradeIhkPoints(rawPoints: number): IhkGradeResult {
+  const points = Math.max(0, Math.min(100, Math.round(rawPoints)));
+
+  if (points >= 92) {
+    const decimal = Number((1.0 + ((100 - points) / 8) * 0.4).toFixed(1));
+    return {
+      points,
+      grade: decimal,
+      gradeInteger: 1,
+      passed: true,
+      label: { de: 'Sehr gut', en: 'Very Good' },
+    };
+  }
+  if (points >= 81) {
+    const decimal = Number((1.5 + ((91 - points) / 10) * 0.9).toFixed(1));
+    return {
+      points,
+      grade: decimal,
+      gradeInteger: 2,
+      passed: true,
+      label: { de: 'Gut', en: 'Good' },
+    };
+  }
+  if (points >= 67) {
+    const decimal = Number((2.5 + ((80 - points) / 13) * 0.9).toFixed(1));
+    return {
+      points,
+      grade: decimal,
+      gradeInteger: 3,
+      passed: true,
+      label: { de: 'Befriedigend', en: 'Satisfactory' },
+    };
+  }
+  if (points >= 50) {
+    const decimal = Number((3.5 + ((66 - points) / 16) * 0.9).toFixed(1));
+    return {
+      points,
+      grade: decimal,
+      gradeInteger: 4,
+      passed: true,
+      label: { de: 'Ausreichend', en: 'Sufficient' },
+    };
+  }
+  if (points >= 30) {
+    const decimal = Number((4.5 + ((49 - points) / 19) * 0.9).toFixed(1));
+    return {
+      points,
+      grade: decimal,
+      gradeInteger: 5,
+      passed: false,
+      label: { de: 'Mangelhaft', en: 'Deficient' },
+    };
+  }
+  return {
+    points,
+    grade: 6.0,
+    gradeInteger: 6,
+    passed: false,
+    label: { de: 'Ungenügend', en: 'Insufficient' },
+  };
+}
+
+/**
+ * Official German IHK FISI AO 2020 Pass/Fail Evaluation (§ 17 AusbV):
+ * - Weights: AP1 (20%), AP2 Part 1 (10%), AP2 Part 2 (10%), AP2 WiSo (10%), AP2 Project (50%)
+ * - Passing conditions:
+ *   1. Overall weighted score >= 50
+ *   2. AP2 Project (50%) >= 50 (Sperrfach)
+ *   3. At least 3 of the 4 AP2 areas >= 50 (so max 1 deficient area in AP2)
+ *   4. No AP2 area < 30 points ("ungenügend" = immediate fail)
+ */
+export function evaluateIhkOverallPass(
+  scores: Record<ExamSectionId, number>
+): IhkOverallPassResult {
+  const ap1 = Math.max(0, Math.min(100, scores.ap1));
+  const p1 = Math.max(0, Math.min(100, scores.ap2_part1));
+  const p2 = Math.max(0, Math.min(100, scores.ap2_part2));
+  const wiso = Math.max(0, Math.min(100, scores.ap2_wiso));
+  const proj = Math.max(0, Math.min(100, scores.ap2_project));
+
+  const weightedPoints = Math.round(
+    ap1 * 0.2 + p1 * 0.1 + p2 * 0.1 + wiso * 0.1 + proj * 0.5
+  );
+  const grade = gradeIhkPoints(weightedPoints);
+
+  const ap2Areas = [p1, p2, wiso, proj];
+  const insufficientCount = ap2Areas.filter((v) => v < 50).length;
+  const unsatisfactoryCount = ap2Areas.filter((v) => v < 30).length;
+  const sperrfachFailed = proj < 50;
+
+  const reasons: LocalizedText[] = [];
+  if (weightedPoints < 50) {
+    reasons.push({
+      de: `Gesamtergebnis unter 50 Punkten (${weightedPoints} Pkt.).`,
+      en: `Overall weighted score below 50 points (${weightedPoints} pts).`,
+    });
+  }
+  if (sperrfachFailed) {
+    reasons.push({
+      de: `Sperrfach Projektarbeit nicht bestanden (${proj} Pkt. < 50 Pkt. Pflichtgrenze).`,
+      en: `Capstone Project Sperrfach failed (${proj} pts < 50 pt threshold).`,
+    });
+  }
+  if (unsatisfactoryCount > 0) {
+    reasons.push({
+      de: `Mindestens ein AP2-Prüfungsbereich ist „ungenügend" (< 30 Punkte) — sofortiges Nichtbestehen.`,
+      en: `At least one AP2 area is below 30 points (Note 6) — automatic fail under AO 2020.`,
+    });
+  }
+  if (insufficientCount > 1) {
+    reasons.push({
+      de: `${insufficientCount} AP2-Bereiche unter 50 Punkten (maximal 1 mangelhafter schriftlicher Bereich erlaubt).`,
+      en: `${insufficientCount} AP2 areas below 50 points (at most 1 written area between 30–49 is allowed).`,
+    });
+  }
+
+  const passed =
+    weightedPoints >= 50 &&
+    !sperrfachFailed &&
+    unsatisfactoryCount === 0 &&
+    insufficientCount <= 1;
+
+  // Mündliche Ergänzungsprüfung (15 min) can rescue if Project >= 50, no Note 6, and written area(s) caused failure
+  const writtenDeficient = [p1, p2, wiso].filter((v) => v >= 30 && v < 50).length;
+  const oralSupplementPossible =
+    !passed && !sperrfachFailed && unsatisfactoryCount === 0 && writtenDeficient >= 1 && writtenDeficient <= 2;
+
+  if (passed) {
+    reasons.push({
+      de: `Alle AO-2020-Bestehenskriterien erfüllt — Abschlussprüfung bestanden (${weightedPoints} Punkte, Note ${grade.grade.toFixed(1)})!`,
+      en: `All AO 2020 passing requirements satisfied — Exam passed (${weightedPoints} pts, Grade ${grade.grade.toFixed(1)})!`,
+    });
+  }
+
+  return {
+    weightedPoints,
+    grade,
+    passed,
+    sperrfachFailed,
+    insufficientCount,
+    unsatisfactoryCount,
+    oralSupplementPossible,
+    reasons,
+  };
+}
