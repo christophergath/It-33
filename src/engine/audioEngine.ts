@@ -637,6 +637,835 @@ class AudioEngine {
   }
 
   // =========================================================================
+  // PROCEDURAL ARCADE GAME SOUND DESIGN SYNTHESIZER
+  // =========================================================================
+
+  /**
+   * Pentatonic marimba pop that climbs in pitch with combo streaks (C5..E6).
+   * Used for OSI Cookie Clicker clicks, Snake orbs, and Memory matches.
+   */
+  public playArcadePop(comboStep = 0): void {
+    if (!this.settings.sfxEnabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.sfxGain) return;
+
+    const pentatonic = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51];
+    const freq = pentatonic[Math.max(0, comboStep) % pentatonic.length];
+    const now = ctx.currentTime;
+
+    const osc = ctx.createOscillator();
+    const harm = ctx.createOscillator();
+    const harmGain = ctx.createGain();
+    const gain = ctx.createGain();
+
+    osc.type = 'sine';
+    harm.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, now);
+    osc.frequency.exponentialRampToValueAtTime(freq * 1.015, now + 0.04);
+    harm.frequency.setValueAtTime(freq * 2, now);
+
+    harmGain.gain.setValueAtTime(0.18, now);
+    harmGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.14, now + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+
+    osc.connect(gain);
+    harm.connect(harmGain);
+    harmGain.connect(gain);
+    gain.connect(this.sfxGain);
+
+    osc.start(now);
+    harm.start(now);
+    osc.stop(now + 0.16);
+    harm.stop(now + 0.08);
+  }
+
+  /**
+   * Warm resonant synth-laser frequency sweep (never harsh or piercing).
+   * Used in Port Invaders, Binary Drop block zaps, and Firewall TD shots.
+   */
+  public playArcadeLaser(tier = 0): void {
+    if (!this.settings.sfxEnabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.sfxGain) return;
+
+    const now = ctx.currentTime;
+    const startFreq = 780 + (tier % 5) * 110;
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(startFreq, now);
+    osc.frequency.exponentialRampToValueAtTime(210, now + 0.12);
+
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(1400, now);
+    filter.Q.setValueAtTime(1.4, now);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.15, now + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.sfxGain);
+
+    osc.start(now);
+    osc.stop(now + 0.15);
+  }
+
+  /**
+   * Tactile mechanical keyboard / relay thock; pitch scales gently across bit indices.
+   * Used for Binary Drop 8-bit switches, Firewall tower placement, RAID latches, SQL tiles.
+   */
+  public playArcadeSwitch(index = 0): void {
+    if (!this.settings.sfxEnabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.sfxGain) return;
+
+    const now = ctx.currentTime;
+    const base = 320 + (index % 8) * 52;
+
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(base * 1.45, now);
+    osc.frequency.exponentialRampToValueAtTime(base, now + 0.025);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.11, now + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
+
+    osc.connect(gain);
+    gain.connect(this.sfxGain);
+    osc.start(now);
+    osc.stop(now + 0.055);
+  }
+
+  /**
+   * Sparkling 4-note FM bell arpeggio + sub-bass swell for layer unlocks & powerups.
+   */
+  public playArcadePowerup(): void {
+    if (!this.settings.sfxEnabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.sfxGain) return;
+
+    const now = ctx.currentTime;
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((freq, idx) => {
+      const t = now + idx * 0.055;
+      const osc = ctx.createOscillator();
+      const bell = ctx.createOscillator();
+      const bellGain = ctx.createGain();
+      const env = ctx.createGain();
+
+      osc.type = 'sine';
+      bell.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+      bell.frequency.setValueAtTime(freq * 2.003, t);
+
+      bellGain.gain.setValueAtTime(0.22, t);
+      bellGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+
+      env.gain.setValueAtTime(0.0001, t);
+      env.gain.linearRampToValueAtTime(0.13, t + 0.012);
+      env.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
+
+      osc.connect(env);
+      bell.connect(bellGain);
+      bellGain.connect(env);
+      env.connect(this.sfxGain!);
+
+      osc.start(t);
+      bell.start(t);
+      osc.stop(t + 0.36);
+      bell.stop(t + 0.16);
+    });
+  }
+
+  /**
+   * Silky filtered noise whoosh for Admin Reigns card swipes & Cyber Memory flips.
+   */
+  public playArcadeWhoosh(): void {
+    if (!this.settings.sfxEnabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.sfxGain || !this.softNoiseBuffer) return;
+
+    const now = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = this.softNoiseBuffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(620, now);
+    filter.frequency.exponentialRampToValueAtTime(1650, now + 0.09);
+    filter.Q.setValueAtTime(1.1, now);
+
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, now);
+    env.gain.linearRampToValueAtTime(0.11, now + 0.02);
+    env.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+
+    src.connect(filter);
+    filter.connect(env);
+    env.connect(this.sfxGain);
+    src.start(now);
+  }
+
+  /**
+   * Crisp service-counter metallic bell ding for SQL Kitchen orders & RAID alerts.
+   */
+  public playArcadeBell(): void {
+    if (!this.settings.sfxEnabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.sfxGain) return;
+
+    const now = ctx.currentTime;
+    [1318.51, 2637.02].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(idx === 0 ? 0.11 : 0.045, now + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + (idx === 0 ? 0.42 : 0.2));
+
+      osc.connect(gain);
+      gain.connect(this.sfxGain!);
+      osc.start(now);
+      osc.stop(now + 0.44);
+    });
+  }
+
+  /**
+   * Deep soft shield deflection / non-punishing miss thump (never harsh buzzer).
+   */
+  public playArcadeShield(): void {
+    if (!this.settings.sfxEnabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.sfxGain) return;
+
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const lpf = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(220, now);
+    osc.frequency.exponentialRampToValueAtTime(115, now + 0.14);
+
+    lpf.type = 'lowpass';
+    lpf.frequency.setValueAtTime(420, now);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.14, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.17);
+
+    osc.connect(lpf);
+    lpf.connect(gain);
+    gain.connect(this.sfxGain);
+
+    osc.start(now);
+    osc.stop(now + 0.19);
+  }
+
+  /**
+   * Glassy paddle/brick bounce for Packet Breakout & deflectors.
+   */
+  public playArcadeBounce(comboStep = 0): void {
+    if (!this.settings.sfxEnabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.sfxGain) return;
+
+    const scale = [392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0];
+    const safeStep = Number.isFinite(comboStep) ? Math.floor(Math.max(0, comboStep)) : 0;
+    const freq = scale[safeStep % scale.length];
+    const now = ctx.currentTime;
+
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, now);
+    osc.frequency.exponentialRampToValueAtTime(freq * 1.08, now + 0.05);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.12, now + 0.005);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+
+    osc.connect(gain);
+    gain.connect(this.sfxGain);
+    osc.start(now);
+    osc.stop(now + 0.1);
+  }
+
+  /**
+   * Celebratory victory / new highscore chord flourish.
+   */
+  public playArcadeFanfare(): void {
+    if (!this.settings.sfxEnabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.sfxGain) return;
+
+    const now = ctx.currentTime;
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+    notes.forEach((freq, idx) => {
+      const t = now + idx * 0.068;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = idx === notes.length - 1 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(0.14, t + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.48);
+
+      osc.connect(gain);
+      gain.connect(this.sfxGain!);
+      osc.start(t);
+      osc.stop(t + 0.5);
+    });
+  }
+
+  /**
+   * Crisp sparkling octave chord + shimmer for Crit (x5/x9) and Mega-Crit (x18) hits.
+   */
+  public playArcadeCrit(mega = false): void {
+    if (!this.settings.sfxEnabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.sfxGain) return;
+
+    const now = ctx.currentTime;
+    const freqs = mega ? [587.33, 880.0, 1174.66, 1760.0] : [523.25, 783.99, 1046.5];
+    freqs.forEach((freq, idx) => {
+      const t = now + idx * 0.024;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = idx === 0 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.03, t + 0.16);
+
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(mega ? 0.14 : 0.11, t + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + (mega ? 0.34 : 0.22));
+
+      osc.connect(gain);
+      gain.connect(this.sfxGain!);
+      osc.start(t);
+      osc.stop(t + (mega ? 0.36 : 0.24));
+    });
+  }
+
+  /**
+   * Tactile rack click + double chime for purchasing IT Power-Ups & Upgrades.
+   */
+  public playArcadeCash(): void {
+    if (!this.settings.sfxEnabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.sfxGain) return;
+
+    const now = ctx.currentTime;
+    const notes = [659.25, 987.77];
+    notes.forEach((freq, idx) => {
+      const t = now + idx * 0.055;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(0.13, t + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+
+      osc.connect(gain);
+      gain.connect(this.sfxGain!);
+      osc.start(t);
+      osc.stop(t + 0.22);
+    });
+  }
+
+  /**
+   * Playful 2-tone on-call admin pager alert when a datacenter comedy incident pops up.
+   */
+  public playArcadeIncidentAlert(): void {
+    if (!this.settings.sfxEnabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.sfxGain) return;
+
+    const now = ctx.currentTime;
+    const tones = [740.0, 932.33, 740.0];
+    tones.forEach((freq, idx) => {
+      const t = now + idx * 0.095;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(0.1, t + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.082);
+
+      osc.connect(gain);
+      gain.connect(this.sfxGain!);
+      osc.start(t);
+      osc.stop(t + 0.09);
+    });
+  }
+
+  /**
+   * Warm sub-bass swell + rising harmonic triad when x7 Overdrive or Fever kicks in.
+   */
+  public playArcadeOverdriveDrop(): void {
+    if (!this.settings.sfxEnabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.sfxGain) return;
+
+    const now = ctx.currentTime;
+    // Sub swell
+    const sub = ctx.createOscillator();
+    const subGain = ctx.createGain();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(110, now);
+    sub.frequency.exponentialRampToValueAtTime(55, now + 0.36);
+    subGain.gain.setValueAtTime(0.0001, now);
+    subGain.gain.linearRampToValueAtTime(0.22, now + 0.03);
+    subGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+    sub.connect(subGain);
+    subGain.connect(this.sfxGain);
+    sub.start(now);
+    sub.stop(now + 0.45);
+
+    // Rising triad shimmer
+    [440, 554.37, 659.25, 880].forEach((freq, idx) => {
+      const t = now + 0.04 + idx * 0.048;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(0.11, t + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
+      osc.connect(gain);
+      gain.connect(this.sfxGain!);
+      osc.start(t);
+      osc.stop(t + 0.35);
+    });
+  }
+
+  /**
+   * Punchy sub-bass boom + filtered noise burst for enemy & boss explosions.
+   */
+  public playArcadeExplosion(big = false): void {
+    if (!this.settings.sfxEnabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.sfxGain) return;
+
+    const now = ctx.currentTime;
+    const dur = big ? 0.55 : 0.24;
+
+    // Low pitch-drop impact
+    const sub = ctx.createOscillator();
+    const subGain = ctx.createGain();
+    sub.type = 'triangle';
+    sub.frequency.setValueAtTime(big ? 160 : 190, now);
+    sub.frequency.exponentialRampToValueAtTime(34, now + dur);
+
+    subGain.gain.setValueAtTime(0.0001, now);
+    subGain.gain.linearRampToValueAtTime(big ? 0.26 : 0.16, now + 0.01);
+    subGain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+    sub.connect(subGain);
+    subGain.connect(this.sfxGain);
+    sub.start(now);
+    sub.stop(now + dur + 0.04);
+
+    // Filtered noise crackle
+    if (this.softNoiseBuffer) {
+      const src = ctx.createBufferSource();
+      src.buffer = this.softNoiseBuffer;
+      const lpf = ctx.createBiquadFilter();
+      lpf.type = 'lowpass';
+      lpf.frequency.setValueAtTime(big ? 1400 : 1800, now);
+      lpf.frequency.exponentialRampToValueAtTime(220, now + dur);
+
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(0.0001, now);
+      nGain.gain.linearRampToValueAtTime(big ? 0.22 : 0.12, now + 0.008);
+      nGain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+      src.connect(lpf);
+      lpf.connect(nGain);
+      nGain.connect(this.sfxGain);
+      src.start(now);
+      src.stop(now + dur + 0.03);
+    }
+  }
+
+  /**
+   * Massive sweeping orbital mega-laser discharge.
+   */
+  public playArcadeMegaBeam(): void {
+    if (!this.settings.sfxEnabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.sfxGain) return;
+
+    const now = ctx.currentTime;
+    const oscA = ctx.createOscillator();
+    const oscB = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    oscA.type = 'sawtooth';
+    oscB.type = 'triangle';
+    oscA.frequency.setValueAtTime(220, now);
+    oscA.frequency.exponentialRampToValueAtTime(880, now + 0.14);
+    oscA.frequency.exponentialRampToValueAtTime(110, now + 0.62);
+
+    oscB.frequency.setValueAtTime(110, now);
+    oscB.frequency.exponentialRampToValueAtTime(440, now + 0.14);
+    oscB.frequency.exponentialRampToValueAtTime(55, now + 0.62);
+
+    const lpf = ctx.createBiquadFilter();
+    lpf.type = 'lowpass';
+    lpf.frequency.setValueAtTime(2600, now);
+    lpf.frequency.exponentialRampToValueAtTime(320, now + 0.62);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.18, now + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.64);
+
+    oscA.connect(lpf);
+    oscB.connect(lpf);
+    lpf.connect(gain);
+    gain.connect(this.sfxGain);
+    oscA.start(now);
+    oscB.start(now);
+    oscA.stop(now + 0.66);
+    oscB.stop(now + 0.66);
+  }
+
+  /**
+   * Dramatic sci-fi boss warning klaxon (two deep sweeping brass pulses).
+   */
+  public playArcadeBossHorn(): void {
+    if (!this.settings.sfxEnabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.sfxGain) return;
+
+    const now = ctx.currentTime;
+    [0, 0.24].forEach((offset) => {
+      const t = now + offset;
+      const osc = ctx.createOscillator();
+      const lpf = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(155, t);
+      osc.frequency.linearRampToValueAtTime(125, t + 0.2);
+
+      lpf.type = 'lowpass';
+      lpf.frequency.setValueAtTime(620, t);
+
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(0.16, t + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.21);
+
+      osc.connect(lpf);
+      lpf.connect(gain);
+      gain.connect(this.sfxGain!);
+      osc.start(t);
+      osc.stop(t + 0.23);
+    });
+  }
+
+  /**
+   * Shimmering crystalline ice chime for Cryo-Freeze power-up.
+   */
+  public playArcadeFreeze(): void {
+    if (!this.settings.sfxEnabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.sfxGain) return;
+
+    const now = ctx.currentTime;
+    [1318.5, 1567.98, 2093.0, 2637.02].forEach((freq, idx) => {
+      const t = now + idx * 0.04;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(0.1, t + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+
+      osc.connect(gain);
+      gain.connect(this.sfxGain!);
+      osc.start(t);
+      osc.stop(t + 0.3);
+    });
+  }
+
+  /**
+   * Crisp metallic ping/clank when a Breakout ball cracks an armored/titanium brick.
+   */
+  public playArcadeMetalClank(): void {
+    if (!this.settings.sfxEnabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.sfxGain) return;
+
+    const now = ctx.currentTime;
+    [880, 1420, 2110].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = idx === 0 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.92, now + 0.14);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(idx === 0 ? 0.14 : 0.08, now + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+
+      osc.connect(gain);
+      gain.connect(this.sfxGain!);
+      osc.start(now);
+      osc.stop(now + 0.18);
+    });
+  }
+
+  /**
+   * Sizzling plasma whoosh when a Fireball pierces straight through bricks.
+   */
+  public playArcadeFireballPass(): void {
+    if (!this.settings.sfxEnabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.sfxGain) return;
+
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const lpf = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(340, now);
+    osc.frequency.exponentialRampToValueAtTime(860, now + 0.09);
+    osc.frequency.exponentialRampToValueAtTime(220, now + 0.18);
+
+    lpf.type = 'bandpass';
+    lpf.frequency.setValueAtTime(980, now);
+    lpf.Q.setValueAtTime(1.4, now);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.16, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
+
+    osc.connect(lpf);
+    lpf.connect(gain);
+    gain.connect(this.sfxGain);
+    osc.start(now);
+    osc.stop(now + 0.22);
+  }
+
+  /**
+   * Springy kinetic paddle snap with subtle sub-punch; brighter shimmer during Combo Fever.
+   */
+  public playArcadePaddleSnap(fever = false): void {
+    if (!this.settings.sfxEnabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.sfxGain) return;
+
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(fever ? 460 : 320, now);
+    osc.frequency.exponentialRampToValueAtTime(fever ? 740 : 520, now + 0.055);
+    osc.frequency.exponentialRampToValueAtTime(160, now + 0.12);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.18, now + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
+
+    osc.connect(gain);
+    gain.connect(this.sfxGain);
+    osc.start(now);
+    osc.stop(now + 0.14);
+  }
+
+  /**
+   * Lush ascending harmonic synth chime + warm bass pop for eating CIDR orbs in Subnet Snake 2.0.
+   */
+  public playArcadeSnakeEat(combo = 1): void {
+    if (!this.settings.sfxEnabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.sfxGain) return;
+
+    const pentatonic = [392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+    const safeIdx = Number.isFinite(combo) ? Math.floor(Math.max(0, combo - 1)) % pentatonic.length : 0;
+    const base = pentatonic[safeIdx];
+    const now = ctx.currentTime;
+
+    [base, base * 1.5].forEach((freq, idx) => {
+      const t = now + idx * 0.032;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = idx === 0 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.04, t + 0.16);
+
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(idx === 0 ? 0.16 : 0.1, t + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+
+      osc.connect(gain);
+      gain.connect(this.sfxGain!);
+      osc.start(t);
+      osc.stop(t + 0.24);
+    });
+  }
+
+  /**
+   * Sci-fi wormhole warp sweep when teleporting through NAT Portals in Subnet Snake 2.0.
+   */
+  public playArcadePortalWarp(): void {
+    if (!this.settings.sfxEnabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.sfxGain) return;
+
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const osc2 = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = 'sine';
+    osc2.type = 'triangle';
+    osc.frequency.setValueAtTime(240, now);
+    osc.frequency.exponentialRampToValueAtTime(980, now + 0.16);
+    osc.frequency.exponentialRampToValueAtTime(420, now + 0.28);
+
+    osc2.frequency.setValueAtTime(360, now);
+    osc2.frequency.exponentialRampToValueAtTime(1470, now + 0.16);
+    osc2.frequency.exponentialRampToValueAtTime(630, now + 0.28);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.14, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.3);
+
+    osc.connect(gain);
+    osc2.connect(gain);
+    gain.connect(this.sfxGain);
+    osc.start(now);
+    osc2.start(now);
+    osc.stop(now + 0.32);
+    osc2.stop(now + 0.32);
+  }
+
+  /**
+   * Bright metallic forge ping when catching a Bit-Orb into the overhead Bit-Bowl.
+   * Pitch maps cleanly to the bit slot (0..7) so higher weights sound deeper and smaller bits shimmer!
+   */
+  public playArcadeBitCatch(bitIndex = 0, lockedOn = false): void {
+    if (!this.settings.sfxEnabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.sfxGain) return;
+
+    const freqs = [293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99];
+    const safeIdx = Number.isFinite(bitIndex) ? Math.floor(Math.max(0, bitIndex)) % freqs.length : 0;
+    const base = freqs[safeIdx];
+    const now = ctx.currentTime;
+
+    const notes = lockedOn ? [base, base * 1.25, base * 1.5] : [base, base * 2];
+    notes.forEach((f, idx) => {
+      const t = now + idx * 0.025;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = idx === 0 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(f, t);
+
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(idx === 0 ? 0.15 : 0.09, t + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + (lockedOn ? 0.26 : 0.15));
+
+      osc.connect(gain);
+      gain.connect(this.sfxGain!);
+      osc.start(t);
+      osc.stop(t + 0.28);
+    });
+  }
+
+  /**
+   * Massive celebratory harmonic slam-catch chord when catching a Target Drop with a perfectly forged bowl.
+   */
+  public playArcadeBowlCatch(combo = 1): void {
+    if (!this.settings.sfxEnabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.sfxGain) return;
+
+    const roots = [392.0, 440.0, 493.88, 523.25, 587.33, 659.25];
+    const safeIdx = Number.isFinite(combo) ? Math.floor(Math.max(0, combo - 1)) % roots.length : 0;
+    const root = roots[safeIdx];
+    const now = ctx.currentTime;
+
+    // Punchy sub-thump on impact
+    const kick = ctx.createOscillator();
+    const kickGain = ctx.createGain();
+    kick.type = 'sine';
+    kick.frequency.setValueAtTime(140, now);
+    kick.frequency.exponentialRampToValueAtTime(48, now + 0.12);
+    kickGain.gain.setValueAtTime(0.0001, now);
+    kickGain.gain.linearRampToValueAtTime(0.22, now + 0.008);
+    kickGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.15);
+    kick.connect(kickGain);
+    kickGain.connect(this.sfxGain);
+    kick.start(now);
+    kick.stop(now + 0.17);
+
+    // Radiant triad arpeggio
+    [root, root * 1.25, root * 1.5, root * 2].forEach((freq, idx) => {
+      const t = now + idx * 0.038;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = idx === 3 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(0.13, t + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
+
+      osc.connect(gain);
+      gain.connect(this.sfxGain!);
+      osc.start(t);
+      osc.stop(t + 0.36);
+    });
+  }
+
+  /**
+   * Quick downward synth discharge when flushing/resetting the Bit-Bowl.
+   */
+  public playArcadeBowlFlush(): void {
+    if (!this.settings.sfxEnabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.sfxGain) return;
+
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(420, now);
+    osc.frequency.exponentialRampToValueAtTime(145, now + 0.12);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.12, now + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+
+    osc.connect(gain);
+    gain.connect(this.sfxGain);
+    osc.start(now);
+    osc.stop(now + 0.16);
+  }
+
+  // =========================================================================
   // 3-STATION SILKY-SMOOTH LO-FI RADIO ENGINE (ZERO RATTLE, QUARTER-NOTE GRID)
   // =========================================================================
 

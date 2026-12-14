@@ -9,6 +9,7 @@ import { useGameStore } from '../store/useGameStore';
 import { useTranslation } from '../i18n/useTranslation';
 import { LanguageFlagToggle } from '../components/shared/LanguageFlagToggle';
 import { LegalPrivacySection } from '../components/settings/LegalPrivacySection';
+import { StudioPageHeader } from '../components/shared/StudioPrimitives';
 import { SITE_CONFIG } from '../config/siteConfig';
 
 export function SettingsView() {
@@ -135,14 +136,11 @@ export function SettingsView() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
-      <div>
-        <h2 className="font-display text-2xl font-extrabold text-slate-900 dark:text-slate-50">{t('settingsTitle')}</h2>
-        <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{t('settingsSubtitle')}</p>
-      </div>
+    <div className="max-w-4xl mx-auto space-y-8 pb-10">
+      <StudioPageHeader title={t('settingsTitle')} subtitle={t('settingsSubtitle')} />
 
       {/* Personal Profile & Greeting Name */}
-      <section className="surface-card rounded-3xl p-6 space-y-4">
+      <section className="surface-card rounded-2xl p-6 space-y-4">
         <div className="flex items-center gap-2.5">
           <User className="w-4 h-4" style={{ color: 'var(--accent-primary)' }} />
           <h3 className="font-display text-base font-extrabold text-slate-900 dark:text-slate-100">
@@ -185,7 +183,7 @@ export function SettingsView() {
       </section>
 
       {/* Web Audio Studio & 3-Station Lo-Fi Radio */}
-      <section className="surface-card rounded-3xl p-6 space-y-5">
+      <section className="surface-card rounded-2xl p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <Radio className="w-4 h-4" style={{ color: 'var(--accent-primary)' }} />
@@ -369,7 +367,7 @@ export function SettingsView() {
       </section>
 
       {/* Light / Cozy Dark Mode + 12 Friendly Color Themes Gallery (Compact Mobile-First Grid) */}
-      <section className="surface-card rounded-3xl p-4 sm:p-6 space-y-4">
+      <section className="surface-card rounded-2xl p-4 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="font-display text-base font-extrabold text-slate-900 dark:text-slate-100">
@@ -470,7 +468,7 @@ export function SettingsView() {
       </section>
 
       {/* Language, Study Track, Exam Date & Shortcuts */}
-      <section className="surface-card rounded-3xl p-6 space-y-5">
+      <section className="surface-card rounded-2xl p-6 space-y-5">
         <h3 className="font-display text-base font-extrabold text-slate-900 dark:text-slate-100">{t('languageAndTheme')}</h3>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -534,7 +532,7 @@ export function SettingsView() {
       </section>
 
       {/* Data Persistence & Checksum-Signed JSON Backup */}
-      <section className="surface-card rounded-3xl p-6 space-y-4">
+      <section className="surface-card rounded-2xl p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-display text-base font-extrabold text-slate-900 dark:text-slate-100">{t('dataManagement')}</h3>
           <span className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-emerald-600 dark:text-emerald-400">
@@ -608,7 +606,7 @@ export function SettingsView() {
       {/* Dedicated Credits Card for IT-33 */}
       <section
         data-testid="settings-credits-card"
-        className="surface-card rounded-3xl p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+        className="surface-card rounded-2xl p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
       >
         <div className="space-y-1">
           <div className="inline-flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">

@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import type {
   AccentColor,
   AppView,
+  ArcadeGameId,
   ColorMode,
   ExamAttemptRecord,
   ExamSectionId,
@@ -9,6 +10,7 @@ import type {
   Language,
   LofiStationId,
   MinigameId,
+  OsiClickerSaveState,
   PersistedState,
   ProjectPlanDraft,
   ReaderFontSize,
@@ -321,6 +323,14 @@ interface GameStoreContextValue extends ToastContextValue {
     examCompleted?: boolean;
     moduleId?: ModuleId;
   }) => { xpAwarded: number; creditsAwarded: number };
+
+  recordArcadeResult: (params: {
+    gameId: ArcadeGameId;
+    score: number;
+    xpEarned: number;
+    bestMetric?: string;
+  }) => { xpAwarded: number; isNewHighScore: boolean };
+  saveOsiClickerState: (snapshot: OsiClickerSaveState, xpDelta?: number) => void;
 
   updateBestCombo: (combo: number) => void;
   rateFlashcard: (cardId: string, quality: SM2Quality) => void;
@@ -1357,6 +1367,108 @@ export function GameStoreProvider({ children }: { children: React.ReactNode }) {
     [commitState]
   );
 
+  const recordArcadeResult = useCallback(
+    (params: {
+      gameId: ArcadeGameId;
+      score: number;
+      xpEarned: number;
+      bestMetric?: string;
+    }) => {
+      const prev = stateRef.current;
+      const now = new Date();
+      const todayStr = formatIsoDate(now);
+      const cleanScore = Math.max(0, Math.round(params.score));
+      const xpAwarded = Math.max(0, Math.round(params.xpEarned));
+      const existing = prev.arcade.records[params.gameId];
+      const isNewHighScore = cleanScore > (existing?.highScore ?? 0);
+
+      const nextRecord = {
+        highScore: Math.max(existing?.highScore ?? 0, cleanScore),
+        plays: (existing?.plays ?? 0) + 1,
+        bestMetric: isNewHighScore
+          ? params.bestMetric ?? existing?.bestMetric
+          : existing?.bestMetric ?? params.bestMetric,
+        lastPlayedDate: todayStr,
+      };
+
+      const draft: PersistedState = {
+        ...prev,
+        profile: {
+          ...prev.profile,
+          xp: prev.profile.xp + xpAwarded,
+        },
+        activityHeatmap: {
+          ...prev.activityHeatmap,
+          [todayStr]: (prev.activityHeatmap[todayStr] ?? 0) + 1,
+        },
+        dailyActivity: applyDailyActivityDelta(prev.dailyActivity, now, {
+          gamesPlayed: 1,
+          xpEarned: xpAwarded,
+        }),
+        arcade: {
+          ...prev.arcade,
+          totalXpEarned: prev.arcade.totalXpEarned + xpAwarded,
+          records: {
+            ...prev.arcade.records,
+            [params.gameId]: nextRecord,
+          },
+        },
+      };
+
+      const { nextState, effects } = computeNextWithProgression(prev, draft);
+      commitState(nextState);
+      flushProgressionEffects(effects);
+      return { xpAwarded, isNewHighScore };
+    },
+    [commitState, flushProgressionEffects]
+  );
+
+  const saveOsiClickerState = useCallback(
+    (snapshot: OsiClickerSaveState, xpDelta = 0) => {
+      const prev = stateRef.current;
+      const now = new Date();
+      const todayStr = formatIsoDate(now);
+      const xpAwarded = Math.max(0, Math.round(xpDelta));
+      const score = Math.floor(snapshot.totalBytes);
+      const existing = prev.arcade.records['osi-clicker'];
+
+      const draft: PersistedState = {
+        ...prev,
+        profile: {
+          ...prev.profile,
+          xp: prev.profile.xp + xpAwarded,
+        },
+        dailyActivity:
+          xpAwarded > 0
+            ? applyDailyActivityDelta(prev.dailyActivity, now, { xpEarned: xpAwarded })
+            : prev.dailyActivity,
+        arcade: {
+          ...prev.arcade,
+          totalXpEarned: prev.arcade.totalXpEarned + xpAwarded,
+          osiClicker: snapshot,
+          records: {
+            ...prev.arcade.records,
+            'osi-clicker': {
+              highScore: Math.max(existing?.highScore ?? 0, score),
+              plays: Math.max(1, existing?.plays ?? 1),
+              bestMetric: `L${Math.max(...snapshot.unlockedLayers)} · ${snapshot.solvedChallenges} OSI`,
+              lastPlayedDate: todayStr,
+            },
+          },
+        },
+      };
+
+      if (xpAwarded > 0) {
+        const { nextState, effects } = computeNextWithProgression(prev, draft);
+        commitState(nextState);
+        flushProgressionEffects(effects);
+      } else {
+        commitState(draft);
+      }
+    },
+    [commitState, flushProgressionEffects]
+  );
+
   const toastValue = useMemo<ToastContextValue>(
     () => ({ toasts, pushToast, dismissToast }),
     [toasts, pushToast, dismissToast]
@@ -1376,6 +1488,8 @@ export function GameStoreProvider({ children }: { children: React.ReactNode }) {
       recordQuestionResult,
       recordExamSubmission,
       recordMinigameReward,
+      recordArcadeResult,
+      saveOsiClickerState,
       updateBestCombo,
       rateFlashcard,
       addQuestionToFlashcards,
@@ -1419,6 +1533,8 @@ export function GameStoreProvider({ children }: { children: React.ReactNode }) {
       recordQuestionResult,
       recordExamSubmission,
       recordMinigameReward,
+      recordArcadeResult,
+      saveOsiClickerState,
       updateBestCombo,
       rateFlashcard,
       addQuestionToFlashcards,

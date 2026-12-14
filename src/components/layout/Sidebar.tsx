@@ -19,6 +19,7 @@ import {
   Gamepad2,
   GraduationCap,
   HardDrive,
+  Joystick,
   Layers,
   LayoutDashboard,
   Network,
@@ -34,6 +35,7 @@ import { useGameStore } from '../../store/useGameStore';
 import { useTranslation } from '../../i18n/useTranslation';
 import { getRankForXp } from '../../config/ranks';
 import { isCardDue } from '../../engine/sm2Engine';
+import { ARCADE_GAMES } from '../../engine/arcadeCatalog';
 import { audioEngine } from '../../engine/audioEngine';
 import { SPRING_TACTILE } from '../../config/motion';
 import { FoxAppLogo } from '../shared/StudyBuddyMascot';
@@ -62,13 +64,18 @@ export function Sidebar({
   const userInitial = (displayNameTrimmed || 'I').charAt(0).toUpperCase();
 
   const isGameSubView = activeView.startsWith('game-') && activeView !== 'game-hub';
-  const [trainingMenuOpen, setTrainingMenuOpen] = useState(true);
+  const isArcadeSubView = activeView.startsWith('arcade-') && activeView !== 'arcade-hub';
+  const [trainingMenuOpen, setTrainingMenuOpen] = useState(isGameSubView);
+  const [arcadeMenuOpen, setArcadeMenuOpen] = useState(isArcadeSubView);
 
   useEffect(() => {
     if (isGameSubView) {
       setTrainingMenuOpen(true);
     }
-  }, [isGameSubView]);
+    if (isArcadeSubView) {
+      setArcadeMenuOpen(true);
+    }
+  }, [isGameSubView, isArcadeSubView]);
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -178,6 +185,17 @@ export function Sidebar({
           label: t('navMistakeVault'),
           icon: ShieldAlert,
           count: mistakeCount > 0 ? mistakeCount : undefined,
+        },
+      ],
+    },
+    {
+      label: t('navSectionGames'),
+      items: [
+        {
+          id: 'arcade-hub',
+          label: t('navGames'),
+          icon: Joystick,
+          count: ARCADE_GAMES.length,
         },
       ],
     },
@@ -372,11 +390,16 @@ export function Sidebar({
                 {group.items.map((item) => {
                   const Icon = item.icon;
                   const isGameHubItem = item.id === 'game-hub';
+                  const isArcadeHubItem = item.id === 'arcade-hub';
                   const showSubMenu = isGameHubItem && trainingMenuOpen && !effectiveCollapsed;
+                  const showArcadeSubMenu = isArcadeHubItem && arcadeMenuOpen && !effectiveCollapsed;
                   const active =
                     activeView === item.id ||
-                    (isGameHubItem && isGameSubView && !showSubMenu);
-                  const isParentOfActiveSub = isGameHubItem && isGameSubView && showSubMenu;
+                    (isGameHubItem && isGameSubView && !showSubMenu) ||
+                    (isArcadeHubItem && isArcadeSubView && !showArcadeSubMenu);
+                  const isParentOfActiveSub =
+                    (isGameHubItem && isGameSubView && showSubMenu) ||
+                    (isArcadeHubItem && isArcadeSubView && showArcadeSubMenu);
 
                   return (
                     <div key={item.id}>
@@ -388,7 +411,7 @@ export function Sidebar({
                           aria-current={active ? 'page' : undefined}
                           title={effectiveCollapsed ? item.label : undefined}
                           className={`relative flex-1 flex items-center justify-between gap-2.5 px-3 py-3 lg:py-2.5 rounded-xl text-[14px] lg:text-[13.5px] font-semibold transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/70 ${
-                            isGameHubItem && !effectiveCollapsed ? 'pr-11 lg:pr-9' : ''
+                            (isGameHubItem || isArcadeHubItem) && !effectiveCollapsed ? 'pr-11 lg:pr-9' : ''
                           } ${
                             active
                               ? 'text-slate-900 dark:text-slate-50'
@@ -461,7 +484,98 @@ export function Sidebar({
                             />
                           </button>
                         )}
+
+                        {isArcadeHubItem && !effectiveCollapsed && (
+                          <button
+                            type="button"
+                            data-testid="nav-arcade-games-toggle"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              audioEngine.playClick();
+                              setArcadeMenuOpen((prev) => !prev);
+                            }}
+                            aria-expanded={arcadeMenuOpen}
+                            aria-label={
+                              language === 'de'
+                                ? 'Spiele-Liste ein- oder ausklappen'
+                                : 'Toggle arcade games list'
+                            }
+                            className="absolute right-1 lg:right-1.5 z-20 h-9 w-9 lg:h-7 lg:w-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 hover:bg-slate-200/60 dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
+                          >
+                            <ChevronDown
+                              className={`w-4 h-4 lg:w-3.5 lg:h-3.5 transition-transform duration-200 ${
+                                arcadeMenuOpen ? 'rotate-180 text-slate-600 dark:text-slate-300' : ''
+                              }`}
+                            />
+                          </button>
+                        )}
                       </div>
+
+                      {/* Nested Collapsible Games Arcade Tree */}
+                      {isArcadeHubItem && !effectiveCollapsed && (
+                        <AnimatePresence initial={false}>
+                          {arcadeMenuOpen && (
+                            <motion.div
+                              initial={{ opacity: 0, height: 0 }}
+                              animate={{ opacity: 1, height: 'auto' }}
+                              exit={{ opacity: 0, height: 0 }}
+                              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                              className="overflow-hidden"
+                            >
+                              <div
+                                className="ml-[21px] pl-3 mt-1 mb-1.5 border-l border-slate-200 dark:border-white/[0.08] space-y-0.5"
+                                role="group"
+                                aria-label={language === 'de' ? 'Direktwahl Spiele' : 'Direct arcade games'}
+                              >
+                                {ARCADE_GAMES.map((game) => {
+                                  const subActive = activeView === game.view;
+                                  return (
+                                    <button
+                                      key={game.id}
+                                      type="button"
+                                      data-testid={`nav-${game.view}`}
+                                      onClick={() => handleNavigate(game.view)}
+                                      aria-current={subActive ? 'page' : undefined}
+                                      className={`relative w-full flex items-center justify-between gap-2 px-2.5 py-2 lg:py-1.5 rounded-xl text-[13px] lg:text-[12.5px] font-medium transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/70 ${
+                                        subActive
+                                          ? 'text-slate-900 dark:text-slate-50 font-semibold'
+                                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100/80 dark:hover:bg-white/[0.04]'
+                                      }`}
+                                    >
+                                      {subActive && (
+                                        <>
+                                          <motion.span
+                                            layoutId="sidebar-active-bg"
+                                            transition={SPRING_TACTILE}
+                                            className="absolute inset-0 rounded-xl"
+                                            style={{ backgroundColor: 'var(--accent-soft)' }}
+                                            aria-hidden="true"
+                                          />
+                                          <motion.span
+                                            layoutId="sidebar-active-rail"
+                                            transition={SPRING_TACTILE}
+                                            className="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] rounded-full"
+                                            style={{ backgroundColor: game.accentHex }}
+                                            aria-hidden="true"
+                                          />
+                                        </>
+                                      )}
+                                      <span className="relative z-10 flex items-center gap-2 min-w-0">
+                                        <span className="font-mono text-[10.5px] opacity-65 shrink-0">
+                                          {game.num}
+                                        </span>
+                                        <span className="whitespace-nowrap truncate">
+                                          {language === 'de' ? game.title.de : game.title.en}
+                                        </span>
+                                      </span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      )}
 
                       {/* Nested Collapsible Training Modes Tree */}
                       {isGameHubItem && !effectiveCollapsed && (

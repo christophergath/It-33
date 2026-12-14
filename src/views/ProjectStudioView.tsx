@@ -23,7 +23,8 @@ import { validateProjectProposal } from '../engine/caseStudyEngines';
 import { useGameStore } from '../store/useGameStore';
 import { useTranslation } from '../i18n/useTranslation';
 import { audioEngine } from '../engine/audioEngine';
-import { EASE_OUT_EXPO, SPRING_TACTILE } from '../config/motion';
+import { EASE_OUT_EXPO } from '../config/motion';
+import { StudioPageHeader, StudioSegmentedTabs } from '../components/shared/StudioPrimitives';
 import type { FachgespraechConfidence, ProjectPhaseHours } from '../types/core';
 
 export function ProjectStudioView() {
@@ -102,60 +103,32 @@ export function ProjectStudioView() {
   ];
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6">
-      {/* Header */}
-      <section className="surface-card rounded-2xl p-6 space-y-5">
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-2 text-xs font-mono text-slate-600 dark:text-slate-400">
-            <Award className="w-4 h-4" style={{ color: 'var(--accent-primary)' }} />
-            <span>IHK AP2 · 50 % {language === 'de' ? 'der Abschlussnote (Sperrfach)' : 'of Final Grade'}</span>
-            <span>·</span>
-            <span className="text-emerald-600 dark:text-emerald-400 tabular-nums">
-              {solidCount}/{FACHGESPRAECH_CARDS.length} {language === 'de' ? 'Prüferfragen sicher' : 'oral cards solid'}
-            </span>
-          </div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-50 tracking-tight">
-            {t('projectStudioTitle')}
-          </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400 max-w-3xl leading-relaxed">
-            {t('projectStudioSubtitle')}
-          </p>
-        </div>
+    <div className="max-w-6xl mx-auto space-y-7 pb-10">
+      <StudioPageHeader
+        eyebrow={`IHK AP2 · 50 % ${language === 'de' ? 'der Abschlussnote' : 'of Final Grade'}`}
+        title={t('projectStudioTitle')}
+        subtitle={t('projectStudioSubtitle')}
+        meta={
+          <span className="font-mono text-xs text-emerald-600 dark:text-emerald-400 tabular-nums">
+            {solidCount}/{FACHGESPRAECH_CARDS.length}{' '}
+            {language === 'de' ? 'Prüferfragen sicher' : 'oral cards solid'}
+          </span>
+        }
+      />
 
-        <div className="segmented-rail grid grid-cols-1 sm:grid-cols-2 p-1 rounded-xl gap-1 max-w-xl">
-          {([
-            { id: 'proposal', label: t('projectTabProposal'), icon: FileCheck2 },
-            { id: 'oral', label: t('projectTabOral'), icon: MessageSquare },
-          ] as const).map((item) => {
-            const Icon = item.icon;
-            const active = tab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                data-testid={`project-tab-${item.id}`}
-                onClick={() => {
-                  audioEngine.playClick();
-                  setTab(item.id);
-                }}
-                className={`relative py-2.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer ${
-                  active ? 'text-slate-900 dark:text-slate-50' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                }`}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="project-studio-tab-pill"
-                    transition={SPRING_TACTILE}
-                    className="absolute inset-0 rounded-lg segmented-btn-active"
-                  />
-                )}
-                <Icon className="w-4 h-4 relative z-10 shrink-0" />
-                <span className="relative z-10 whitespace-nowrap">{item.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
+      <StudioSegmentedTabs
+        variant="underline"
+        ariaLabel={t('projectStudioTitle')}
+        value={tab}
+        onChange={(next) => {
+          audioEngine.playClick();
+          setTab(next);
+        }}
+        items={[
+          { id: 'proposal', label: t('projectTabProposal'), testId: 'project-tab-proposal' },
+          { id: 'oral', label: t('projectTabOral'), testId: 'project-tab-oral' },
+        ]}
+      />
 
       <AnimatePresence mode="wait">
         <motion.div

@@ -19,6 +19,7 @@ import { useTranslation } from '../i18n/useTranslation';
 import { sanitizeDisplayName } from '../engine/greetingEngine';
 import { EASE_OUT_EXPO } from '../config/motion';
 import { StudyBuddyMascot } from '../components/shared/StudyBuddyMascot';
+import { StudioPageHeader } from '../components/shared/StudioPrimitives';
 
 const PHASE_DURATION_MS = 4000;
 const CYCLE_DURATION_MS = PHASE_DURATION_MS * 4; // 16s full Box Breathing cycle
@@ -181,6 +182,7 @@ export function AffirmationsView() {
   const [selectedCategory, setSelectedCategory] = useState<'all' | AffirmationCategory>('all');
   const [chimeEnabled, setChimeEnabled] = useState(true);
   const [libraryOpen, setLibraryOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
 
   // Hold-to-meditate live state
   const [isHolding, setIsHolding] = useState(false);
@@ -380,69 +382,53 @@ export function AffirmationsView() {
   }, [language]);
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
-      {/* Header & Calm Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div className="flex items-start gap-3.5">
-          <StudyBuddyMascot mood="calm" size={58} className="hidden sm:inline-flex mt-0.5" />
-          <div className="space-y-1">
-            <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
-              <Flower2 className="w-3.5 h-3.5" style={{ color: 'var(--accent-primary)' }} />
-              <span>
-                {language === 'de'
-                  ? 'Box Breathing (4–4–4–4) · 56 positive Affirmationen'
-                  : 'Box Breathing (4–4–4–4) · 56 positive affirmations'}
-              </span>
-            </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-slate-50">
-              {userName
-                ? language === 'de'
-                  ? `Kurz durchatmen, ${userName}`
-                  : `Take a quiet breath, ${userName}`
-                : language === 'de'
-                  ? 'Affirmationen & Atemruhe'
-                  : 'Affirmations & Calm Breathing'}
-            </h1>
-            <p className="text-sm text-slate-600 dark:text-slate-400 max-w-2xl">
+    <div className="max-w-4xl mx-auto space-y-7 pb-10">
+      <StudioPageHeader
+        leading={<StudyBuddyMascot mood="calm" size={50} />}
+        eyebrow={language === 'de' ? 'Box Breathing 4–4–4–4 · 56 Sätze' : 'Box Breathing 4–4–4–4 · 56 Affirmations'}
+        title={
+          userName
+            ? language === 'de'
+              ? `Kurz durchatmen, ${userName}`
+              : `Take a quiet breath, ${userName}`
+            : language === 'de'
+              ? 'Affirmationen & Atemruhe'
+              : 'Affirmations & Calm Breathing'
+        }
+        subtitle={
+          language === 'de'
+            ? 'Halte den Button in der Mitte gedrückt und folge dem ruhigen 4-Sekunden-Atemrhythmus.'
+            : 'Press and hold the center button and follow the calm 4-second breathing rhythm.'
+        }
+        actions={
+          <button
+            type="button"
+            onClick={() => {
+              audioEngine.unlock();
+              const next = !chimeEnabled;
+              setChimeEnabled(next);
+              if (next) audioEngine.playBreathChime(0);
+            }}
+            aria-pressed={chimeEnabled}
+            className="btn-secondary inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs whitespace-nowrap cursor-pointer"
+          >
+            {chimeEnabled ? (
+              <Volume2 className="w-3.5 h-3.5" style={{ color: 'var(--accent-primary)' }} />
+            ) : (
+              <VolumeX className="w-3.5 h-3.5 text-slate-400" />
+            )}
+            <span>
               {language === 'de'
-                ? 'Halte den Meditieren-Button in der Mitte gedrückt. Folge dem ruhigen 4-Sekunden-Atemrhythmus und lass die bestärkenden Sätze sanft auf dich wirken.'
-                : 'Press and hold the meditate button in the center. Follow the calm 4-second breathing rhythm and let each affirmation drift gently across your mind.'}
-            </p>
-          </div>
-        </div>
-
-        {/* Singing Bowl Chime Toggle */}
-        <button
-          type="button"
-          onClick={() => {
-            audioEngine.unlock();
-            const next = !chimeEnabled;
-            setChimeEnabled(next);
-            if (next) audioEngine.playBreathChime(0);
-          }}
-          aria-pressed={chimeEnabled}
-          className={`self-start sm:self-auto inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl border text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer min-h-[40px] lg:min-h-0 ${
-            chimeEnabled
-              ? 'bg-[color:var(--accent-soft)] border-[color:var(--accent-border)] text-slate-900 dark:text-slate-100'
-              : 'surface-inset text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-          }`}
-        >
-          {chimeEnabled ? (
-            <Volume2 className="w-3.5 h-3.5" style={{ color: 'var(--accent-primary)' }} />
-          ) : (
-            <VolumeX className="w-3.5 h-3.5" />
-          )}
-          <span>
-            {language === 'de'
-              ? chimeEnabled
-                ? 'Klangschale aktiv'
-                : 'Klangschale aus'
-              : chimeEnabled
-                ? 'Soft chime on'
-                : 'Soft chime off'}
-          </span>
-        </button>
-      </div>
+                ? chimeEnabled
+                  ? 'Klangschale aktiv'
+                  : 'Klangschale aus'
+                : chimeEnabled
+                  ? 'Chime on'
+                  : 'Chime off'}
+            </span>
+          </button>
+        }
+      />
 
       {/* Category Filter Strip */}
       <div className="flex overflow-x-auto no-scrollbar lg:flex-wrap items-center gap-1.5 pb-1 lg:pb-0">
@@ -835,39 +821,63 @@ export function AffirmationsView() {
         </div>
       </section>
 
-      {/* RESEARCHED BREATHING TECHNIQUE EXPLANATION (4-4-4-4 BOX BREATHING) */}
-      <section className="surface-card rounded-3xl p-5 sm:p-6 space-y-4">
-        <div className="space-y-1">
-          <h2 className="font-display text-lg font-extrabold text-slate-900 dark:text-slate-100">
-            {language === 'de'
-              ? 'So funktioniert Box Breathing (Quadratatmung · 4–4–4–4)'
-              : 'How Box Breathing Works (Square Breathing · 4–4–4–4)'}
-          </h2>
-          <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-3xl">
-            {language === 'de'
-              ? 'Du lagst fast goldrichtig: Die bewährte Box-Atmung besteht aus vier gleich langen Phasen à 4 Sekunden – wie die vier Seiten eines Quadrats (16 Sekunden pro Runde). Nach dem Ausatmen kommt noch eine vierte, ruhige 4-Sekunden-Pause mit leerer Lunge. Dieser gleichmäßige Rhythmus aktiviert den Parasympathikus, senkt spürbar Nervosität vor Prüfungen und macht den Kopf wieder frei.'
-              : 'Box Breathing consists of four equal 4-second phases — like the four sides of a square (16 seconds per cycle). After exhaling, a gentle fourth 4-second pause with empty lungs completes the box. This steady rhythm activates the parasympathetic nervous system, lowers exam anxiety, and clears mental fog.'}
-          </p>
-        </div>
+      {/* COLLAPSIBLE BOX BREATHING EXPLANATION */}
+      <section className="surface-card rounded-2xl overflow-hidden">
+        <button
+          type="button"
+          onClick={() => {
+            audioEngine.playClick();
+            setGuideOpen((open) => !open);
+          }}
+          aria-expanded={guideOpen}
+          className="w-full px-5 sm:px-6 py-4 flex items-center justify-between gap-4 text-left hover:bg-[color:var(--bg-row-hover)] transition-colors cursor-pointer"
+        >
+          <div>
+            <h2 className="font-display text-[15px] font-semibold text-slate-900 dark:text-slate-100">
+              {language === 'de'
+                ? 'So funktioniert Box Breathing (4–4–4–4)'
+                : 'How Box Breathing works (4–4–4–4)'}
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              {language === 'de'
+                ? 'Vier gleich lange 4-Sekunden-Phasen beruhigen spürbar den Puls vor Prüfungen.'
+                : 'Four equal 4-second phases calm your pulse before exams.'}
+            </p>
+          </div>
+          <ChevronDown
+            className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${
+              guideOpen ? 'rotate-180' : ''
+            }`}
+          />
+        </button>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
-          {BREATH_PHASES.map((phase) => (
-            <div
-              key={phase.index}
-              className="surface-inset rounded-2xl p-4 space-y-1.5"
+        <AnimatePresence initial={false}>
+          {guideOpen && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+              className="overflow-hidden border-t border-slate-200/80 dark:border-white/[0.07]"
             >
-              <div className="flex items-center justify-between text-xs font-bold">
-                <span style={{ color: 'var(--accent-primary)' }}>
-                  0{phase.index + 1} · {l(phase.label)}
-                </span>
-                <span className="font-mono text-slate-500 dark:text-slate-400 tabular-nums">4 s</span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200/80 dark:divide-white/[0.07]">
+                {BREATH_PHASES.map((phase) => (
+                  <div key={phase.index} className="p-4 space-y-1">
+                    <div className="flex items-center justify-between text-xs font-semibold">
+                      <span style={{ color: 'var(--accent-primary)' }}>
+                        0{phase.index + 1} · {l(phase.label)}
+                      </span>
+                      <span className="font-mono text-slate-400 tabular-nums">4 s</span>
+                    </div>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                      {l(phase.guideDetail)}
+                    </p>
+                  </div>
+                ))}
               </div>
-              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                {l(phase.guideDetail)}
-              </p>
-            </div>
-          ))}
-        </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </section>
 
       {/* OPTIONAL COLLAPSIBLE AFFIRMATION COLLECTION (ALL 56) */}

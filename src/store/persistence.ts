@@ -1,4 +1,7 @@
 import type {
+  ArcadeGameId,
+  ArcadeGameRecord,
+  ArcadeState,
   ConceptStat,
   DailyActivityEntry,
   DailyMission,
@@ -7,6 +10,7 @@ import type {
   LearningTelemetry,
   MinigameId,
   MinigameStatRecord,
+  OsiClickerSaveState,
   PersistedState,
   ProjectPlanDraft,
   TimeOfDaySlot,
@@ -14,6 +18,8 @@ import type {
 } from '../types/core';
 import type { ModuleId, ModuleStat, SM2State } from '../types/curriculum';
 import { ALL_MODULE_IDS } from '../engine/masteryEngine';
+import { ALL_ARCADE_GAME_IDS, createDefaultOsiClickerState } from '../engine/arcadeCatalog';
+import { VALID_OSI_UPGRADE_IDS } from '../engine/osiClickerEngine';
 import { CORE_FLASHCARDS } from '../data/allQuestions';
 import { createInitialSm2State, daysBetweenIsoDates, formatIsoDate } from '../engine/sm2Engine';
 import { computeRackStats } from '../config/hardwareCatalog';
@@ -23,7 +29,7 @@ import { sanitizeDisplayName } from '../engine/greetingEngine';
 import { computeDeterministicHashHex } from '../engine/classroomLabEngines';
 
 export const STORAGE_KEY = 'sysadmin_command_v2';
-export const CURRENT_SCHEMA_VERSION = 5;
+export const CURRENT_SCHEMA_VERSION = 6;
 export const MAX_IMPORT_JSON_BYTES = 512 * 1024; // 512 KB safety cap
 
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
@@ -81,6 +87,14 @@ export function createDefaultLearningTelemetry(): LearningTelemetry {
     highConfidenceWrong: 0,
     lowConfidenceCorrect: 0,
     lowConfidenceWrong: 0,
+  };
+}
+
+export function createDefaultArcadeState(): ArcadeState {
+  return {
+    records: {},
+    osiClicker: createDefaultOsiClickerState(),
+    totalXpEarned: 0,
   };
 }
 
@@ -358,6 +372,7 @@ export function createDefaultState(today: Date = new Date()): PersistedState {
     examHistory: [],
     minigameStats: {},
     learningTelemetry: createDefaultLearningTelemetry(),
+    arcade: createDefaultArcadeState(),
   };
 }
 
@@ -773,6 +788,63 @@ export function normalizeLoadedState(raw: unknown, today: Date = new Date()): Pe
     lowConfidenceWrong: clampInt(rawTel.lowConfidenceWrong, 0, 0, 10_000_000),
   };
 
+  // Schema v6: Games Arcade records + OSI Cookie Clicker persistent save
+  const arcade: ArcadeState = createDefaultArcadeState();
+  if (isPlainRecord(candidate.arcade)) {
+    arcade.totalXpEarned = clampInt(candidate.arcade.totalXpEarned, 0, 0, 100_000_000);
+    if (isPlainRecord(candidate.arcade.records)) {
+      const allowedArcade = new Set<ArcadeGameId>(ALL_ARCADE_GAME_IDS);
+      for (const [key, rawRec] of Object.entries(candidate.arcade.records)) {
+        if (!allowedArcade.has(key as ArcadeGameId) || !isPlainRecord(rawRec)) continue;
+        const rec: ArcadeGameRecord = {
+          highScore: clampInt(rawRec.highScore, 0, 0, 1_000_000_000),
+          plays: clampInt(rawRec.plays, 0, 0, 1_000_000),
+          lastPlayedDate:
+            typeof rawRec.lastPlayedDate === 'string'
+              ? sanitizeIsoDate(rawRec.lastPlayedDate, todayStr)
+              : undefined,
+        };
+        if (typeof rawRec.bestMetric === 'string' && rawRec.bestMetric.trim().length > 0) {
+          rec.bestMetric = rawRec.bestMetric.trim().slice(0, 48);
+        }
+        arcade.records[key as ArcadeGameId] = rec;
+      }
+    }
+    if (isPlainRecord(candidate.arcade.osiClicker)) {
+      const rawOsi = candidate.arcade.osiClicker;
+      const gens: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0 };
+      if (isPlainRecord(rawOsi.generators)) {
+        const rawGens = rawOsi.generators as Record<string, unknown>;
+        for (let layer = 1; layer <= 7; layer++) {
+          gens[layer] = clampInt(rawGens[String(layer)], 0, 0, 9999);
+        }
+      }
+      const unlockedSet = new Set<number>([1]);
+      if (Array.isArray(rawOsi.unlockedLayers)) {
+        for (const item of rawOsi.unlockedLayers) {
+          const n = Number(item);
+          if (Number.isInteger(n) && n >= 1 && n <= 7) unlockedSet.add(n);
+        }
+      }
+      const osiState: OsiClickerSaveState = {
+        bytes: clampFloat(rawOsi.bytes, 0, 0, 1e15),
+        totalBytes: clampFloat(rawOsi.totalBytes, 0, 0, 1e15),
+        totalClicks: clampInt(rawOsi.totalClicks, 0, 0, 100_000_000),
+        generators: gens,
+        unlockedLayers: Array.from(unlockedSet).sort((a, b) => a - b),
+        solvedChallenges: clampInt(rawOsi.solvedChallenges, 0, 0, 1_000_000),
+        overclockLevel: clampInt(rawOsi.overclockLevel, 0, 0, 100),
+        purchasedUpgrades: sanitizeStringArray(rawOsi.purchasedUpgrades, 120, 64).filter((id) =>
+          VALID_OSI_UPGRADE_IDS.has(id)
+        ),
+        incidentsResolved: clampInt(rawOsi.incidentsResolved, 0, 0, 1_000_000),
+        bestCombo: clampInt(rawOsi.bestCombo, 0, 0, 100_000),
+        lastSavedAt: clampInt(rawOsi.lastSavedAt, 0, 0, 9_999_999_999_999),
+      };
+      arcade.osiClicker = osiState;
+    }
+  }
+
   return {
     schemaVersion: CURRENT_SCHEMA_VERSION,
     profile: mergedProfile,
@@ -801,6 +873,7 @@ export function normalizeLoadedState(raw: unknown, today: Date = new Date()): Pe
     examHistory,
     minigameStats,
     learningTelemetry,
+    arcade,
   };
 }
 

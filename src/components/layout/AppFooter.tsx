@@ -25,9 +25,24 @@ export function AppFooter() {
               : '100% local in browser (no tracking)'}
           </span>
         </span>
+        <span aria-hidden="true">·</span>
+        <span data-testid="footer-dedication">
+          Gecoded von KI &amp; ausgedacht von{' '}
+          <span className="font-semibold text-slate-800 dark:text-slate-200">
+            Christopher Gath
+          </span>{' '}
+          für die{' '}
+          <span
+            className="font-display font-bold"
+            style={{ color: 'var(--accent-primary)' }}
+          >
+            IT-33
+          </span>{' '}
+          <span aria-hidden="true">❤️</span>
+        </span>
       </div>
 
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-4 shrink-0">
         <button
           type="button"
           onClick={() => setActiveView('guide')}

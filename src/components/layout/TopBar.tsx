@@ -97,6 +97,13 @@ export function TopBar({ sidebarCollapsed, onOpenMobileMenu }: TopBarProps) {
     'game-binary-hex': t('modeBinaryHex'),
     'game-exam-simulator': t('modeExamSimulator'),
     'game-weekly-boss': language === 'de' ? 'Wochen-Boss: P1-Störung' : 'Weekly Boss: P1 Outage',
+    'arcade-hub': t('navGames'),
+    'arcade-osi-clicker': 'OSI Cookie Clicker',
+    'arcade-port-invaders': 'Port Invaders',
+    'arcade-subnet-snake': 'Subnet Snake',
+    'arcade-binary-drop': 'Binary Drop',
+    'arcade-packet-breakout': 'Packet Breakout',
+    'arcade-sql-kitchen': 'SQL Kitchen',
   };
 
   return (
@@ -107,13 +114,14 @@ export function TopBar({ sidebarCollapsed, onOpenMobileMenu }: TopBarProps) {
     >
       {/* Left Zone: Mobile Hamburger / Contextual Back + Active View Title */}
       <div className="flex items-center gap-2 min-w-0">
-        {activeView.startsWith('game-') && activeView !== 'game-hub' ? (
+        {(activeView.startsWith('game-') && activeView !== 'game-hub') ||
+        (activeView.startsWith('arcade-') && activeView !== 'arcade-hub') ? (
           <button
             type="button"
             data-testid="mobile-back-btn"
             onClick={() => {
               audioEngine.playClick();
-              setActiveView('game-hub');
+              setActiveView(activeView.startsWith('arcade-') ? 'arcade-hub' : 'game-hub');
             }}
             aria-label={t('backToHub')}
             className="lg:hidden h-10 w-10 rounded-xl border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-white/[0.05] flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.09] shrink-0 cursor-pointer shadow-xs"

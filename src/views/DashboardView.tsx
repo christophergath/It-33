@@ -115,7 +115,7 @@ export function DashboardView() {
         : t('trackAllFull');
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <MotionSection>
         <HeroStatsDeck
           greeting={greeting}
@@ -126,26 +126,10 @@ export function DashboardView() {
           xpPercent={xpProgress.percent}
           xpRemaining={xpRemaining}
           streakDays={state.profile.streakDays}
-          // Coins (TC) paused for now
-          // credits={state.profile.credits}
-          // creditMultiplier={rackStats.creditMultiplier}
           last7Days={last7Days}
           localize={l}
         />
       </MotionSection>
-
-      <RoadmapStrip
-        language={language}
-        completedLessonsCount={completedLessonsCount}
-        totalLessons={MICRO_LESSONS.length}
-        totalQuestionsAnswered={state.profile.totalQuestionsAnswered}
-        confidentOralCount={confidentOralCount}
-        totalOralCards={FACHGESPRAECH_CARDS.length}
-        lessonsLabel={t('navLessons')}
-        gameHubLabel={t('navGameHub')}
-        projectStudioLabel={t('navProjectStudio')}
-        onNavigate={setActiveView}
-      />
 
       <ReadinessCommandBanner
         language={language}
@@ -173,8 +157,21 @@ export function DashboardView() {
         onNavigate={setActiveView}
       />
 
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-        <div className="xl:col-span-7 space-y-6">
+      <RoadmapStrip
+        language={language}
+        completedLessonsCount={completedLessonsCount}
+        totalLessons={MICRO_LESSONS.length}
+        totalQuestionsAnswered={state.profile.totalQuestionsAnswered}
+        confidentOralCount={confidentOralCount}
+        totalOralCards={FACHGESPRAECH_CARDS.length}
+        lessonsLabel={t('navLessons')}
+        gameHubLabel={t('navGameHub')}
+        projectStudioLabel={t('navProjectStudio')}
+        onNavigate={setActiveView}
+      />
+
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-8 items-start">
+        <div className="xl:col-span-7 space-y-8">
           <QuickLaunchGrid
             language={language}
             incidentCount={CLI_INCIDENTS.length}
@@ -214,9 +211,9 @@ export function DashboardView() {
         </div>
 
         <div className="xl:col-span-5 space-y-6">
-          <section className="surface-card rounded-3xl p-6 space-y-1">
+          <section className="surface-card rounded-2xl p-6 space-y-2">
             <div className="flex items-center justify-between">
-              <h2 className="font-display text-sm font-bold text-slate-900 dark:text-slate-100">
+              <h2 className="font-display text-[15px] font-semibold text-slate-900 dark:text-slate-100">
                 {t('skillRadarTitle')}
               </h2>
               <button
@@ -228,17 +225,17 @@ export function DashboardView() {
                 {t('navAnalytics')} →
               </button>
             </div>
-            <RadarChart data={radarData} size={264} />
+            <RadarChart data={radarData} size={256} />
           </section>
 
-          <section className="surface-card rounded-3xl p-5 flex items-center justify-between gap-4">
+          <section className="surface-card rounded-2xl p-5 flex items-center justify-between gap-4">
             <div className="min-w-0">
-              <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400 font-medium">
+              <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-medium">
                 <BookMarked className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400 shrink-0" />
                 <span>{t('dueReviews')}</span>
               </div>
               <div className="mt-1.5 flex items-baseline gap-2">
-                <span className="font-display text-2xl font-extrabold text-slate-900 dark:text-slate-100 tabular-nums">
+                <span className="font-display text-2xl font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                   {dueCount}
                 </span>
                 <span className="text-xs text-slate-500 dark:text-slate-400 truncate">

@@ -153,6 +153,62 @@ import {
   computeOptionLengthBiasStats,
   shuffleQuestionOptions,
 } from './quizRandomizer';
+import {
+  ALL_ARCADE_GAME_IDS,
+  ARCADE_GAMES,
+  createDefaultOsiClickerState,
+  formatBytesCompact,
+} from './arcadeCatalog';
+import {
+  BREAKOUT_POWER_QUIZZES,
+  buildPortAmmoOptions,
+  canUnlockOsiLayer,
+  computeBulkGeneratorPurchase,
+  computeOfflineEarnings,
+  computeOsiBaseBps,
+  computeOsiClickPower,
+  computeOsiStats,
+  generateBinaryDropTarget,
+  getComboTier,
+  getOsiGeneratorCost,
+  OSI_COMEDY_TICKER,
+  OSI_GENERATORS,
+  OSI_INCIDENTS,
+  OSI_SORT_CHALLENGES,
+  OSI_UPGRADES,
+  pickPortDroneForWave,
+  PORT_BOSS_ARCHETYPES,
+  PORT_DRONES,
+  PORT_POWERUPS,
+  SQL_KITCHEN_ORDERS,
+  SUBNET_SNAKE_CHALLENGES,
+  buildBossShieldQueue,
+  getPortInvadersRank,
+  BREAKOUT_CAPSULES,
+  BREAKOUT_CAPSULE_KINDS,
+  BREAKOUT_LEVELS,
+  createBreakoutLevel,
+  findEmpBlastIndices,
+  getBreakoutComboRank,
+  SNAKE_ARENA_SECTORS,
+  SNAKE_GRID_COLS,
+  SNAKE_GRID_ROWS,
+  SNAKE_POWERUPS,
+  SNAKE_POWERUP_KINDS,
+  getSectorForSolvedCount,
+  getSubnetSnakeRank,
+  pickSubnetSnakeChallenge,
+  BINARY_DROP_POWERUPS,
+  BIT_WEIGHTS,
+  applyAutoBitForge,
+  computeBowlWidth,
+  decomposeToBits,
+  formatBinary8,
+  getBinaryDropRank,
+  getMissingBitWeights,
+  stepSelectedBitIndex,
+  toggleBitAt,
+} from './arcadeGameData';
 
 test('SM-2 v2 engine differentiates Hard/Good/Easy, requeues on lapse, and detects Leech cards', () => {
   const baseDate = new Date('2026-12-10T12:00:00Z');
@@ -511,7 +567,7 @@ test('AO-2020 curriculum expansion, Micro-Lessons, Fachgespräch cards & v2->v3 
     profile: { displayName: 'Chris', xp: 450 },
     settings: { accentColor: 'gta6' },
   });
-  assert.equal(migrated.schemaVersion, 5);
+  assert.equal(migrated.schemaVersion, 6);
   assert.equal(migrated.profile.displayName, 'Chris');
   assert.equal(migrated.profile.xp, 450);
   assert.equal(migrated.settings.accentColor, 'gta6');
@@ -759,8 +815,57 @@ test('Unterricht Classroom Academy 2.0: 63 bilingual lessons across 4 stages & 1
 
     assert.ok(les.title.de.trim().length > 0 && les.title.en.trim().length > 0, `Empty title on ${les.id}`);
     assert.ok(les.everydayAnalogy.story.de.trim().length > 20, `Short analogy on ${les.id}`);
+    assert.ok(
+      (les.everydayAnalogy.simpleStory?.length ?? 0) >= 2,
+      `Expected >=2 simpleStory paragraphs on ${les.id}`
+    );
+    assert.ok(
+      (les.everydayAnalogy.howItWorksSteps?.length ?? 0) >= 3,
+      `Expected >=3 howItWorksSteps on ${les.id}`
+    );
+    assert.ok(
+      Boolean(les.everydayAnalogy.ahaMoment?.de.trim() && les.everydayAnalogy.ahaMoment?.en.trim()),
+      `Missing bilingual ahaMoment on ${les.id}`
+    );
+    const simpleWordsDe = [
+      ...(les.everydayAnalogy.simpleStory ?? []).map((p) => p.de),
+      ...(les.everydayAnalogy.howItWorksSteps ?? []).map((s) => s.de),
+      les.everydayAnalogy.ahaMoment?.de ?? '',
+    ]
+      .join(' ')
+      .trim()
+      .split(/\s+/).length;
+    assert.ok(simpleWordsDe >= 110, `Expected >=110 DE simple-explanation words on ${les.id}, got ${simpleWordsDe}`);
     assert.ok(les.glossary.length >= 2, `Expected >=2 glossary entries on ${les.id}`);
-    assert.ok(les.readingSections.length >= 2, `Expected >=2 reading sections on ${les.id}`);
+    assert.ok(les.readingSections.length >= 4, `Expected >=4 textbook reading sections on ${les.id}`);
+    assert.ok(
+      les.readingSections.some((s) => Boolean(s.comparisonTable && s.comparisonTable.rows.length >= 2)),
+      `Expected structured comparisonTable on ${les.id}`
+    );
+    const readingWordsDe = les.readingSections
+      .map((s) =>
+        [
+          s.heading.de,
+          ...s.paragraphs.map((p) => p.de),
+          ...(s.bulletPoints ?? []).map((b) => b.de),
+          ...(s.comparisonTable
+            ? [s.comparisonTable.caption.de, ...s.comparisonTable.rows.flat().map((c) => c.de)]
+            : []),
+        ].join(' ')
+      )
+      .join(' ')
+      .trim()
+      .split(/\s+/).length;
+    assert.ok(readingWordsDe >= 280, `Expected >=280 DE textbook words on ${les.id}, got ${readingWordsDe}`);
+    assert.ok((les.references?.length ?? 0) >= 2, `Expected >=2 external references on ${les.id}`);
+    assert.ok(
+      (les.references ?? []).every((r) => r.url.startsWith('https://') && r.title.de.trim().length > 0),
+      `Invalid reference URL/title on ${les.id}`
+    );
+    assert.ok(
+      (les.references ?? []).some((r) => r.url.includes('wikipedia.org')),
+      `Expected at least 1 Wikipedia reference on ${les.id}`
+    );
     assert.ok(les.ihkDeepDive.points.length >= 1, `Expected >=1 IHK deep-dive points on ${les.id}`);
     assert.ok(les.commonMistakes.length >= 1, `Expected >=1 common mistakes on ${les.id}`);
     assert.ok(les.workedExample.steps.length >= 2, `Expected >=2 worked steps on ${les.id}`);
@@ -1165,7 +1270,7 @@ test('Schema v5 persistence migrates v4 heatmap to dailyActivity and sanitizes t
     },
   });
 
-  assert.equal(migrated.schemaVersion, 5);
+  assert.equal(migrated.schemaVersion, 6);
   assert.ok(migrated.dailyActivity['2026-05-01']);
   assert.equal(migrated.dailyActivity['2026-05-01'].questionsAnswered, 12);
   assert.equal(Object.prototype.hasOwnProperty.call(migrated.dailyActivity, '__proto__'), false);
@@ -1643,10 +1748,359 @@ test('Flashcard Forge 2.0: bidirectional projection, SM-2 due prioritization, fr
   assert.equal(hydrated.sm2Cards.fc_q_custom_1.customFront?.de, 'Eigene Frage');
 });
 
+test('Games Arcade catalog, OSI Cookie Clicker math, procedural generators & dataset integrity', () => {
+  assert.equal(ALL_ARCADE_GAME_IDS.length, 6);
+  assert.equal(ARCADE_GAMES.length, 6);
+  assert.equal(new Set(ARCADE_GAMES.map((g) => g.id)).size, 6);
+  assert.deepEqual(
+    ARCADE_GAMES.map((g) => g.num),
+    ['01', '02', '03', '04', '05', '06']
+  );
+  assert.equal(ARCADE_GAMES.filter((g) => g.category === 'relaxed').length, 2);
+  assert.equal(ARCADE_GAMES.filter((g) => g.category === 'action').length, 4);
 
+  // OSI Cookie Clicker math & layer coverage
+  assert.equal(OSI_GENERATORS.length, 7);
+  const osiLayersCovered = new Set(OSI_SORT_CHALLENGES.map((c) => c.layer));
+  for (let layer = 1; layer <= 7; layer++) {
+    assert.ok(osiLayersCovered.has(layer as 1 | 2 | 3 | 4 | 5 | 6 | 7), `Missing OSI sort items for L${layer}`);
+  }
+  const baseClicker = createDefaultOsiClickerState();
+  assert.equal(computeOsiBaseBps(baseClicker), 0);
+  assert.equal(computeOsiClickPower(baseClicker), 1);
+  assert.ok(getOsiGeneratorCost(1, 5) > getOsiGeneratorCost(1, 0));
 
+  const upgradedClicker = {
+    ...baseClicker,
+    generators: { ...baseClicker.generators, 1: 5, 2: 2 },
+    overclockLevel: 2,
+    solvedChallenges: 4,
+  };
+  assert.ok(computeOsiBaseBps(upgradedClicker) > 20);
+  assert.ok(computeOsiClickPower(upgradedClicker) > computeOsiClickPower(baseClicker));
+  assert.equal(formatBytesCompact(512), '512 B');
+  assert.equal(formatBytesCompact(2048), '2.0 KB');
+  assert.equal(formatBytesCompact(2_500_000), '2.50 MB');
 
+  // Port Invaders ammo generator
+  assert.ok(PORT_DRONES.length >= 20);
+  for (const drone of PORT_DRONES.slice(0, 8)) {
+    const ammo = buildPortAmmoOptions(drone.port, () => 0.37);
+    assert.equal(ammo.length, 4);
+    assert.equal(new Set(ammo).size, 4);
+    assert.ok(ammo.includes(drone.port));
+  }
 
+  // Binary Drop target generator
+  const decTarget = generateBinaryDropTarget(1, () => 0.1);
+  assert.ok(decTarget.value >= 1 && decTarget.value <= 255);
+  assert.equal(decTarget.mode, 'DEC');
+  const hexTarget = generateBinaryDropTarget(3, () => 0.1);
+  assert.equal(hexTarget.mode, 'HEX');
+  assert.ok(hexTarget.label.startsWith('0x'));
 
+  // Remaining Arcade datasets sanity
+  assert.ok(SUBNET_SNAKE_CHALLENGES.length >= 20);
+  assert.ok(BREAKOUT_POWER_QUIZZES.length >= 16);
+  assert.ok(SQL_KITCHEN_ORDERS.length >= 14);
+  for (const order of SQL_KITCHEN_ORDERS) {
+    assert.ok(order.solution.length >= 2);
+    assert.ok(order.distractors.length >= 2);
+  }
+});
+
+test('Schema v6 persistence sanitizes Arcade highscores & OSI Cookie Clicker saves safely', () => {
+  const hydrated = normalizeLoadedState({
+    schemaVersion: 5,
+    profile: { displayName: 'Arcade Pro', xp: 300 },
+    arcade: {
+      records: {
+        'port-invaders': { highScore: 2450, plays: 4, bestMetric: 'Wave 5', lastPlayedDate: '2026-12-12' },
+        'unknown-game': { highScore: 999999, plays: 10 },
+        __proto__: { highScore: 999999 },
+      },
+      osiClicker: {
+        bytes: -100,
+        totalBytes: 5400,
+        totalClicks: 42,
+        generators: { 1: 7, 2: -3, 99: 50 },
+        unlockedLayers: [1, 2, 2, 99, -1],
+        overclockLevel: 3,
+        solvedChallenges: 8,
+      },
+      totalXpEarned: 420,
+    },
+  });
+
+  assert.equal(hydrated.schemaVersion, 6);
+  assert.equal(hydrated.profile.xp, 300);
+  assert.equal(hydrated.arcade.records['port-invaders']?.highScore, 2450);
+  assert.equal(hydrated.arcade.records['port-invaders']?.plays, 4);
+  assert.equal('unknown-game' in hydrated.arcade.records, false);
+  assert.equal(Object.prototype.hasOwnProperty.call(hydrated.arcade.records, '__proto__'), false);
+  assert.equal(hydrated.arcade.osiClicker.bytes, 0);
+  assert.equal(hydrated.arcade.osiClicker.totalBytes, 5400);
+  assert.equal(hydrated.arcade.osiClicker.generators[1], 7);
+  assert.equal(hydrated.arcade.osiClicker.generators[2], 0);
+  assert.deepEqual(hydrated.arcade.osiClicker.unlockedLayers, [1, 2]);
+  assert.equal(hydrated.arcade.totalXpEarned, 420);
+});
+
+test('OSI Cookie Clicker 2.0: 28 power-ups, 52 OSI cards, comedy datasets, anti-exploit gating, bulk buy & offline cap', () => {
+  assert.equal(OSI_UPGRADES.length, 28);
+  assert.equal(new Set(OSI_UPGRADES.map((u) => u.id)).size, 28);
+  assert.ok(OSI_SORT_CHALLENGES.length >= 50);
+  assert.ok(OSI_COMEDY_TICKER.length >= 45);
+  assert.ok(OSI_INCIDENTS.length >= 14);
+
+  // Every OSI layer 1..7 covered by incidents and >= 6 sort items
+  for (let layer = 1; layer <= 7; layer++) {
+    assert.ok(
+      OSI_INCIDENTS.some((i) => i.layer === layer),
+      `Missing comedy incident for L${layer}`
+    );
+    assert.ok(
+      OSI_SORT_CHALLENGES.filter((c) => c.layer === layer).length >= 6,
+      `Expected >= 6 OSI cards for L${layer}`
+    );
+  }
+
+  // Anti-exploit: cannot unlock L7 at 0 bytes, must unlock sequentially & hit milestone
+  const fresh = createDefaultOsiClickerState();
+  assert.equal(canUnlockOsiLayer(fresh, 7), false);
+  assert.equal(canUnlockOsiLayer(fresh, 2), false);
+  assert.equal(canUnlockOsiLayer({ ...fresh, totalBytes: 50 }, 2), true);
+  assert.equal(canUnlockOsiLayer({ ...fresh, totalBytes: 500_000 }, 3), false); // L2 still locked!
+
+  // Bulk x1 / x10 / MAX purchase math
+  const q1 = computeBulkGeneratorPurchase(1, 0, 500, '1');
+  const q10 = computeBulkGeneratorPurchase(1, 0, 500, '10');
+  const qMax = computeBulkGeneratorPurchase(1, 0, 500, 'max');
+  assert.equal(q1.count, 1);
+  assert.equal(q10.count, 10);
+  assert.ok(q10.totalCost > q1.totalCost * 10);
+  assert.ok(qMax.count > 1 && qMax.totalCost <= 500);
+
+  // Power-up multipliers, Crits, Mega-Crits, Auto-Drones & Combo Fever
+  const decked = {
+    ...fresh,
+    unlockedLayers: [1, 2, 3],
+    generators: { ...fresh.generators, 1: 10, 2: 5 },
+    purchasedUpgrades: [
+      'up_cherry_mx',
+      'up_espresso_iv',
+      'up_rubber_duck',
+      'up_liquid_metal',
+      'up_l1_zipties',
+      'up_dual_wan',
+      'up_fips_drone_2',
+      'up_admin_mate',
+      'up_layer8_shield',
+    ],
+  };
+  const stats = computeOsiStats(decked);
+  assert.ok(stats.baseBps > computeOsiBaseBps({ ...decked, purchasedUpgrades: [] }) * 1.5);
+  assert.ok(stats.clickPower > computeOsiClickPower({ ...decked, purchasedUpgrades: [] }) * 2);
+  assert.equal(stats.critMultiplier, 9);
+  assert.equal(stats.megaCritChance, 0.06);
+  assert.equal(stats.autoClicksPerSec, 5);
+  assert.equal(stats.overdriveDurationSec, 30);
+
+  assert.equal(getComboTier(0).multiplier, 1);
+  assert.equal(getComboTier(12).multiplier, 1.5);
+  assert.equal(getComboTier(30).multiplier, 2);
+  assert.equal(getComboTier(55).isFever, true);
+  assert.equal(getComboTier(55).multiplier, 3);
+
+  // Offline earnings: < 2 min yields 0, > 10 hours capped to 4 hours at 50% passive yield
+  const now = 1_750_000_000_000;
+  assert.equal(computeOfflineEarnings({ ...decked, lastSavedAt: now - 60_000 }, now).earnedBytes, 0);
+  const longAway = computeOfflineEarnings({ ...decked, lastSavedAt: now - 36_000_000 }, now);
+  assert.equal(longAway.elapsedSeconds, 14400);
+  assert.equal(longAway.earnedBytes, Math.floor(stats.baseBps * 14400 * 0.5));
+
+  // Persistence strips unknown/bogus upgrade IDs while preserving valid ones
+  const hydrated = normalizeLoadedState({
+    schemaVersion: 6,
+    arcade: {
+      osiClicker: {
+        bytes: 100,
+        totalBytes: 500,
+        totalClicks: 25,
+        generators: { 1: 3 },
+        unlockedLayers: [1],
+        purchasedUpgrades: ['up_cherry_mx', 'bogus_hack_999'],
+        incidentsResolved: 4,
+        bestCombo: 52,
+        lastSavedAt: now,
+      },
+    },
+  });
+  assert.deepEqual(hydrated.arcade.osiClicker.purchasedUpgrades, ['up_cherry_mx']);
+  assert.equal(hydrated.arcade.osiClicker.incidentsResolved, 4);
+  assert.equal(hydrated.arcade.osiClicker.bestCombo, 52);
+});
+
+test('Port Invaders 2.0: 28 IHK ports, Wave 1 tiering, Boss shields, Power-Ups, Port King ranks & Voice Announcer lines', () => {
+  assert.equal(PORT_DRONES.length, 28);
+  assert.equal(new Set(PORT_DRONES.map((p) => p.port)).size, 28);
+  assert.equal(PORT_BOSS_ARCHETYPES.length, 3);
+  assert.equal(Object.keys(PORT_POWERUPS).length, 3);
+
+  // Wave 1 focuses on Tier-1 core IHK ports
+  for (let i = 0; i < 12; i++) {
+    const picked = pickPortDroneForWave(1, [], () => (i * 0.08) % 0.99);
+    assert.equal(picked.tier, 1);
+  }
+
+  // Boss shield queue yields unique ports matching requested phase count
+  const bossShields = buildBossShieldQueue(4, () => 0.23);
+  assert.equal(bossShields.length, 4);
+  assert.equal(new Set(bossShields.map((s) => s.port)).size, 4);
+
+  // Hype rank progression reaches Overdrive at 8 and Port King at 12
+  assert.equal(getPortInvadersRank(0).multiplier, 1);
+  assert.equal(getPortInvadersRank(4).multiplier, 1.5);
+  assert.equal(getPortInvadersRank(8).isOverdrive, true);
+  assert.equal(getPortInvadersRank(12).isPortKing, true);
+  assert.equal(getPortInvadersRank(12).multiplier, 3);
+});
+
+test('Packet Breakout 2.0: 8 complex 12-col formations, 5 power-up capsules, 24 IT quizzes, EMP 3x3 blast & Breakout King combo tiers', () => {
+  assert.equal(BREAKOUT_LEVELS.length, 8);
+  assert.equal(BREAKOUT_CAPSULE_KINDS.length, 5);
+  assert.equal(Object.keys(BREAKOUT_CAPSULES).length, 5);
+  assert.ok(BREAKOUT_POWER_QUIZZES.length >= 24);
+
+  // Every handcrafted level generates a large, complex 12-col formation with EMP, Gold & Armor bricks
+  for (let lvl = 1; lvl <= 8; lvl++) {
+    const { meta, bricks } = createBreakoutLevel(lvl, 760);
+    assert.equal(meta.index, lvl);
+    assert.ok(bricks.length >= 48, `Level ${lvl} has too few bricks: ${bricks.length}`);
+    assert.ok(bricks.some((b) => b.type === 'emp'), `Level ${lvl} missing EMP brick`);
+    assert.ok(bricks.some((b) => b.type === 'gold'), `Level ${lvl} missing Gold VIP brick`);
+    assert.ok(bricks.some((b) => b.type === 'armor'), `Level ${lvl} missing Armor brick`);
+  }
+
+  // Cycle 2 (Level 9) scales armor HP above Cycle 1 (Level 1)
+  const l1Armor = createBreakoutLevel(1).bricks.find((b) => b.type === 'armor')!;
+  const l9Armor = createBreakoutLevel(9).bricks.find((b) => b.type === 'armor')!;
+  assert.ok(l9Armor.hp > l1Armor.hp, 'Cycle 2 armor bricks should scale HP');
+
+  // EMP 3x3 adjacency finds immediate neighbors (Chebyshev distance <= 1) and excludes self
+  const l1Bricks = createBreakoutLevel(1).bricks;
+  const empIdx = l1Bricks.findIndex((b) => b.type === 'emp');
+  assert.ok(empIdx >= 0);
+  const empTargets = findEmpBlastIndices(l1Bricks, empIdx);
+  assert.ok(empTargets.length >= 4 && empTargets.length <= 8);
+  assert.equal(empTargets.includes(empIdx), false);
+
+  // Combo rank progression hits Fever at 4, Hyper-Flow at 8, Breakout King x3 at 15
+  assert.equal(getBreakoutComboRank(0).multiplier, 1);
+  assert.equal(getBreakoutComboRank(4).multiplier, 1.5);
+  assert.equal(getBreakoutComboRank(8).isFever, true);
+  assert.equal(getBreakoutComboRank(15).multiplier, 3);
+});
+
+test('Subnet Snake 2.0: 40 CIDR/VLSM/IPv6 challenges, 24x14 sectors with NAT portals, 4 tactical power-ups & Subnet King ranks', () => {
+  assert.equal(SNAKE_GRID_COLS, 24);
+  assert.equal(SNAKE_GRID_ROWS, 14);
+  assert.equal(SUBNET_SNAKE_CHALLENGES.length, 40);
+  assert.equal(new Set(SUBNET_SNAKE_CHALLENGES.map((c) => c.id)).size, 40);
+  assert.equal(SNAKE_ARENA_SECTORS.length, 4);
+  assert.equal(SNAKE_POWERUP_KINDS.length, 4);
+  assert.equal(Object.keys(SNAKE_POWERUPS).length, 4);
+
+  // Every challenge has 3 unique distractors none matching correct answer, plus non-empty bilingual prompt & explain
+  for (const ch of SUBNET_SNAKE_CHALLENGES) {
+    assert.ok(ch.prompt.de.length > 5 && ch.prompt.en.length > 5);
+    assert.ok(ch.explain.de.length > 5 && ch.explain.en.length > 5);
+    assert.equal(ch.distractors.length, 3);
+    assert.equal(ch.distractors.includes(ch.correct), false, `Distractor matches correct on ${ch.id}`);
+  }
+
+  // Progressive difficulty starts with Tier 1 for opening challenges and unlocks Tier 3 by 10+ solved
+  for (let i = 0; i < 8; i++) {
+    const opening = pickSubnetSnakeChallenge(0, undefined, () => (i * 0.11) % 0.99);
+    assert.equal(opening.tier, 1);
+  }
+  assert.equal(getSectorForSolvedCount(0).index, 1);
+  assert.equal(getSectorForSolvedCount(5).index, 2);
+  assert.ok(getSectorForSolvedCount(5).portal !== null);
+  assert.equal(getSectorForSolvedCount(15).index, 4);
+
+  // Rank ladder hits Overdrive at 6 and Subnet King x3 at 10
+  assert.equal(getSubnetSnakeRank(0).multiplier, 1);
+  assert.equal(getSubnetSnakeRank(3).multiplier, 1.5);
+  assert.equal(getSubnetSnakeRank(6).isOverdrive, true);
+  assert.equal(getSubnetSnakeRank(10).isKing, true);
+  assert.equal(getSubnetSnakeRank(10).multiplier, 3);
+});
+
+test('Binary Drop 2.0: manual 8-bit bowl forging (↑/↓ + Enter), Auto-Bit power-up, bowl scaling & Binary King ranks', () => {
+  assert.equal(BIT_WEIGHTS.length, 8);
+  assert.equal(
+    BIT_WEIGHTS.reduce((sum, w) => sum + w, 0),
+    255
+  );
+  assert.deepEqual(Object.keys(BINARY_DROP_POWERUPS).sort(), ['autobit', 'freeze', 'heal']);
+
+  // Bit decomposition & nibble-grouped 8-bit formatting
+  assert.deepEqual(decomposeToBits(42), [32, 8, 2]);
+  assert.deepEqual(decomposeToBits(0), []);
+  assert.deepEqual(decomposeToBits(255), [128, 64, 32, 16, 8, 4, 2, 1]);
+  assert.equal(formatBinary8(42), '0010 1010');
+  assert.equal(formatBinary8(192), '1100 0000');
+
+  // ArrowUp ('bigger') steps toward 128 (index 0); ArrowDown ('smaller') steps toward 1 (index 7)
+  assert.equal(stepSelectedBitIndex(4, 'bigger'), 3);
+  assert.equal(stepSelectedBitIndex(0, 'bigger'), 0);
+  assert.equal(stepSelectedBitIndex(4, 'smaller'), 5);
+  assert.equal(stepSelectedBitIndex(7, 'smaller'), 7);
+
+  // Enter toggle adds and removes exact bit weights cleanly
+  const forged = toggleBitAt([0, 0, 0, 0, 0, 0, 0, 0], 2);
+  assert.equal(forged.added, true);
+  assert.equal(forged.weight, 32);
+  assert.deepEqual(forged.nextBits, [0, 0, 1, 0, 0, 0, 0, 0]);
+  const removed = toggleBitAt(forged.nextBits, 2);
+  assert.equal(removed.added, false);
+  assert.deepEqual(removed.nextBits, [0, 0, 0, 0, 0, 0, 0, 0]);
+
+  // Missing bits & Auto-Bit Forge helper adds largest missing bit (or strips wrong extra bit)
+  assert.deepEqual(getMissingBitWeights(42, forged.nextBits), [8, 2]);
+  const auto1 = applyAutoBitForge(42, forged.nextBits);
+  assert.equal(auto1.added, true);
+  assert.equal(auto1.changedWeight, 8);
+  const withWrongExtra = [1, 0, 1, 0, 1, 0, 1, 0]; // 128 + 42
+  const autoFix = applyAutoBitForge(42, withWrongExtra);
+  assert.equal(autoFix.added, false);
+  assert.equal(autoFix.changedWeight, 128);
+
+  // Forging bowl width physically scales from empty (52px) -> mid -> full (142px)
+  const wEmpty = computeBowlWidth(0, 0);
+  const wMid = computeBowlWidth(42, 3);
+  const wFull = computeBowlWidth(255, 8);
+  assert.equal(wEmpty, 52);
+  assert.equal(wFull, 142);
+  assert.ok(wEmpty < wMid && wMid < wFull, 'Bowl width must strictly expand as bits are forged');
+
+  // Target generator produces valid 8-bit DEC/HEX drops across levels
+  const t1 = generateBinaryDropTarget(1, () => 0.25);
+  assert.ok(t1.value >= 1 && t1.value <= 255);
+  assert.equal(t1.mode, 'DEC');
+  const t3Hex = generateBinaryDropTarget(3, () => 0.2);
+  assert.ok(t3Hex.value >= 1 && t3Hex.value <= 255);
+  assert.equal(t3Hex.mode, 'HEX');
+  assert.ok(t3Hex.label.startsWith('0x'));
+
+  // Combo rank progression: Bit Runner x1 -> Byte Forger x1.5 -> Hex Overdrive x2 -> Binary King x3
+  assert.equal(getBinaryDropRank(0).multiplier, 1);
+  assert.equal(getBinaryDropRank(3).multiplier, 1.5);
+  assert.equal(getBinaryDropRank(6).isOverdrive, true);
+  assert.equal(getBinaryDropRank(6).multiplier, 2);
+  assert.equal(getBinaryDropRank(10).isKing, true);
+  assert.equal(getBinaryDropRank(10).multiplier, 3);
+});
 
 

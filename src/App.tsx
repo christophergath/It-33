@@ -30,6 +30,13 @@ const FlashcardForgeGame = lazy(() => import('./views/games/FlashcardForgeGame')
 const BinaryHexSprintGame = lazy(() => import('./views/games/BinaryHexSprintGame').then((m) => ({ default: m.BinaryHexSprintGame })));
 const ExamSimulatorGame = lazy(() => import('./views/games/ExamSimulatorGame').then((m) => ({ default: m.ExamSimulatorGame })));
 const WeeklyBossGame = lazy(() => import('./views/games/WeeklyBossGame').then((m) => ({ default: m.WeeklyBossGame })));
+const GamesArcadeView = lazy(() => import('./views/GamesArcadeView').then((m) => ({ default: m.GamesArcadeView })));
+const OsiCookieClickerGame = lazy(() => import('./views/arcade/OsiCookieClickerGame').then((m) => ({ default: m.OsiCookieClickerGame })));
+const PortInvadersGame = lazy(() => import('./views/arcade/PortInvadersGame').then((m) => ({ default: m.PortInvadersGame })));
+const SubnetSnakeGame = lazy(() => import('./views/arcade/SubnetSnakeGame').then((m) => ({ default: m.SubnetSnakeGame })));
+const BinaryDropGame = lazy(() => import('./views/arcade/BinaryDropGame').then((m) => ({ default: m.BinaryDropGame })));
+const PacketBreakoutGame = lazy(() => import('./views/arcade/PacketBreakoutGame').then((m) => ({ default: m.PacketBreakoutGame })));
+const SqlKitchenGame = lazy(() => import('./views/arcade/SqlKitchenGame').then((m) => ({ default: m.SqlKitchenGame })));
 
 function ViewLoadingFallback() {
   return (
@@ -103,6 +110,20 @@ function AppShell() {
         return <ExamSimulatorGame />;
       case 'game-weekly-boss':
         return <WeeklyBossGame />;
+      case 'arcade-hub':
+        return <GamesArcadeView />;
+      case 'arcade-osi-clicker':
+        return <OsiCookieClickerGame />;
+      case 'arcade-port-invaders':
+        return <PortInvadersGame />;
+      case 'arcade-subnet-snake':
+        return <SubnetSnakeGame />;
+      case 'arcade-binary-drop':
+        return <BinaryDropGame />;
+      case 'arcade-packet-breakout':
+        return <PacketBreakoutGame />;
+      case 'arcade-sql-kitchen':
+        return <SqlKitchenGame />;
       default:
         return <DashboardView />;
     }
@@ -129,7 +150,7 @@ function AppShell() {
           sidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[260px]'
         }`}
       >
-        <div className="max-w-[1440px] mx-auto px-3.5 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-24 lg:py-7">
+        <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-10 pt-6 sm:pt-7 pb-24 lg:py-9">
           <AnimatePresence mode="wait">
             <motion.div
               key={`${activeView}-${navigationRevision}`}

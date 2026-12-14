@@ -51,7 +51,49 @@ export type AppView =
   | 'game-flashcard-forge'
   | 'game-binary-hex'
   | 'game-exam-simulator'
-  | 'game-weekly-boss';
+  | 'game-weekly-boss'
+  | 'arcade-hub'
+  | 'arcade-osi-clicker'
+  | 'arcade-port-invaders'
+  | 'arcade-subnet-snake'
+  | 'arcade-binary-drop'
+  | 'arcade-packet-breakout'
+  | 'arcade-sql-kitchen';
+
+export type ArcadeGameId =
+  | 'osi-clicker'
+  | 'port-invaders'
+  | 'subnet-snake'
+  | 'binary-drop'
+  | 'packet-breakout'
+  | 'sql-kitchen';
+
+export interface OsiClickerSaveState {
+  bytes: number;
+  totalBytes: number;
+  totalClicks: number;
+  generators: Record<number, number>; // OSI Layer 1..7 -> owned count
+  unlockedLayers: number[]; // OSI Layers unlocked via sorting challenges
+  solvedChallenges: number;
+  overclockLevel: number;
+  purchasedUpgrades: string[]; // Bought OSI power-up & gadget IDs
+  incidentsResolved: number; // Solved comedy datacenter incidents
+  bestCombo: number; // Peak click combo fever reached
+  lastSavedAt: number; // Epoch ms for capped offline production
+}
+
+export interface ArcadeGameRecord {
+  highScore: number;
+  plays: number;
+  bestMetric?: string;
+  lastPlayedDate?: string;
+}
+
+export interface ArcadeState {
+  records: Partial<Record<ArcadeGameId, ArcadeGameRecord>>;
+  osiClicker: OsiClickerSaveState;
+  totalXpEarned: number;
+}
 
 export type CaseTabId = 'cpm' | 'vlsm' | 'sql' | 'firewall' | 'troubleshooting' | 'cli' | 'rubric';
 
@@ -265,6 +307,8 @@ export interface PersistedState {
   examHistory: ExamAttemptRecord[];
   minigameStats: Partial<Record<MinigameId, MinigameStatRecord>>;
   learningTelemetry: LearningTelemetry;
+  // Schema v6 additions (Games Arcade 10-game suite + OSI Cookie Clicker save)
+  arcade: ArcadeState;
 }
 
 export interface AchievementDefinition {

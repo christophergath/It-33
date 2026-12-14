@@ -7,7 +7,9 @@ import {
   CheckSquare,
   ChevronDown,
   ChevronUp,
+  ExternalLink,
   GraduationCap,
+  Library,
   Lightbulb,
   ListChecks,
   Sparkles,
@@ -77,15 +79,22 @@ export function LessonPhaseContent({
 }: LessonPhaseContentProps) {
   if (phase === 'concept') {
     const hasObjectives = Boolean(lesson.learningObjectives && lesson.learningObjectives.length > 0);
+    const storyParagraphs =
+      lesson.everydayAnalogy.simpleStory && lesson.everydayAnalogy.simpleStory.length > 0
+        ? lesson.everydayAnalogy.simpleStory
+        : [lesson.everydayAnalogy.story];
+    const howItWorksSteps = lesson.everydayAnalogy.howItWorksSteps ?? [];
+    const ahaMoment = lesson.everydayAnalogy.ahaMoment;
+
     return (
       <>
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
           <section
-            className={`surface-card rounded-2xl p-5 sm:p-7 space-y-5 ${
+            className={`surface-card rounded-2xl p-5 sm:p-7 space-y-6 ${
               hasObjectives ? 'xl:col-span-8' : 'xl:col-span-12'
             }`}
           >
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <div
                 className="inline-flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-wider"
                 style={{ color: 'var(--accent-primary)' }}
@@ -93,18 +102,56 @@ export function LessonPhaseContent({
                 <Lightbulb className="w-4 h-4" />
                 <span>
                   {language === 'de'
-                    ? 'Phase 1 · Einfach erklärt (Alltagsbeispiel ab 10. Klasse)'
-                    : 'Phase 1 · Plain Everyday Analogy'}
+                    ? 'Phase 1 · Kinderleicht erklärt (ohne Vorwissen)'
+                    : 'Phase 1 · Explained Simply (No Prior Knowledge)'}
                 </span>
               </div>
-              <h2 className="font-display text-xl font-bold text-slate-900 dark:text-slate-100">
+              <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
                 {localize(lesson.everydayAnalogy.title)}
               </h2>
             </div>
 
-            <p className={`text-slate-800 dark:text-slate-200 prose-readable ${bodyTextClass}`}>
-              <RichTechText text={localize(lesson.everydayAnalogy.story)} />
-            </p>
+            <div className="space-y-3.5">
+              {storyParagraphs.map((paragraph, pIdx) => (
+                <p
+                  key={pIdx}
+                  className={`text-slate-800 dark:text-slate-200 prose-readable leading-relaxed ${bodyTextClass}`}
+                >
+                  <RichTechText text={localize(paragraph)} />
+                </p>
+              ))}
+            </div>
+
+            {howItWorksSteps.length > 0 && (
+              <div className="surface-inset rounded-xl p-4 sm:p-5 border border-slate-200/80 dark:border-white/[0.06] space-y-3.5">
+                <div className="text-xs font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                  {language === 'de'
+                    ? 'So klappt es Schritt für Schritt'
+                    : 'How It Works Step by Step'}
+                </div>
+                <ol className="space-y-3">
+                  {howItWorksSteps.map((step, sIdx) => (
+                    <li key={sIdx} className="flex items-start gap-3">
+                      <span
+                        className="w-6 h-6 rounded-lg shrink-0 mt-0.5 flex items-center justify-center text-xs font-mono font-bold tabular-nums border"
+                        style={{
+                          backgroundColor: 'var(--accent-soft)',
+                          color: 'var(--accent-primary)',
+                          borderColor: 'var(--accent-border)',
+                        }}
+                      >
+                        {sIdx + 1}
+                      </span>
+                      <span
+                        className={`text-slate-800 dark:text-slate-200 leading-relaxed ${bodyTextClass}`}
+                      >
+                        <RichTechText text={localize(step)} />
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )}
 
             <div className="surface-inset rounded-xl overflow-hidden border border-slate-200/80 dark:border-white/[0.06]">
               <div className="grid grid-cols-1 sm:grid-cols-2 px-4 py-2.5 text-[11px] font-mono uppercase tracking-wider text-slate-600 dark:text-slate-400 border-b border-slate-200/80 dark:border-white/[0.06]">
@@ -131,6 +178,24 @@ export function LessonPhaseContent({
                 ))}
               </div>
             </div>
+
+            {ahaMoment && (
+              <div className="rounded-xl p-4 sm:p-5 border border-emerald-500/30 bg-emerald-500/[0.08] dark:bg-emerald-500/[0.11] space-y-1.5">
+                <div className="inline-flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                  <Sparkles className="w-4 h-4 shrink-0" />
+                  <span>
+                    {language === 'de'
+                      ? 'Aha!-Merksatz (in einem Satz)'
+                      : 'Aha! Takeaway (In One Sentence)'}
+                  </span>
+                </div>
+                <p
+                  className={`font-semibold text-slate-900 dark:text-slate-100 leading-relaxed ${bodyTextClass}`}
+                >
+                  {localize(ahaMoment)}
+                </p>
+              </div>
+            )}
           </section>
 
           {hasObjectives && lesson.learningObjectives && (
@@ -244,6 +309,16 @@ export function LessonPhaseContent({
             <GraduationCap className="w-3.5 h-3.5 shrink-0" />
             <span>{language === 'de' ? 'IHK-Fokus' : 'IHK Focus'}</span>
           </button>
+          {lesson.references && lesson.references.length > 0 && (
+            <button
+              type="button"
+              onClick={() => scrollTo('chapter-references')}
+              className="shrink-0 min-h-[38px] px-3 py-1.5 rounded-xl surface-card text-xs font-semibold text-slate-800 dark:text-slate-200 inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+            >
+              <Library className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent-primary)' }} />
+              <span>{language === 'de' ? 'Quellen & Wiki' : 'Sources & Wiki'}</span>
+            </button>
+          )}
         </div>
 
         <div className="xl:col-span-8 space-y-6">
@@ -261,8 +336,11 @@ export function LessonPhaseContent({
                 </span>
               </div>
               <span className="text-xs font-mono text-slate-600 dark:text-slate-400 tabular-nums">
-                {lesson.readingSections.length} {language === 'de' ? 'Abschnitte' : 'Sections'} · ~
-                {lesson.estimatedMinutes} min
+                {lesson.readingSections.length} {language === 'de' ? 'Abschnitte' : 'Sections'}
+                {lesson.references && lesson.references.length > 0
+                  ? ` · ${lesson.references.length} ${language === 'de' ? 'Quellen' : 'Sources'}`
+                  : ''}{' '}
+                · ~{lesson.estimatedMinutes} min
               </span>
             </div>
 
@@ -309,6 +387,48 @@ export function LessonPhaseContent({
                     <pre className="surface-inset rounded-xl p-4 font-mono text-xs sm:text-[13.5px] leading-relaxed text-slate-900 dark:text-slate-100 overflow-x-auto whitespace-pre-wrap border border-slate-200/80 dark:border-white/[0.08]">
                       {section.formulaOrCommand}
                     </pre>
+                  )}
+
+                  {section.comparisonTable && (
+                    <div className="surface-inset rounded-xl border border-slate-200/80 dark:border-white/[0.08] overflow-hidden">
+                      <div className="px-4 py-2.5 border-b border-slate-200/80 dark:border-white/[0.08] text-xs font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                        {localize(section.comparisonTable.caption)}
+                      </div>
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left border-collapse text-xs sm:text-[13.5px] leading-relaxed">
+                          <thead>
+                            <tr className="border-b border-slate-200/80 dark:border-white/[0.08] text-[11px] font-mono uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                              {section.comparisonTable.headers.map((header, hIdx) => (
+                                <th key={hIdx} className="px-3.5 py-2.5 font-semibold whitespace-nowrap">
+                                  {localize(header)}
+                                </th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-200/70 dark:divide-white/[0.06] tabular-nums">
+                            {section.comparisonTable.rows.map((row, rIdx) => (
+                              <tr
+                                key={rIdx}
+                                className="hover:bg-slate-200/40 dark:hover:bg-white/[0.025] transition-colors"
+                              >
+                                {row.map((cell, cIdx) => (
+                                  <td
+                                    key={cIdx}
+                                    className={`px-3.5 py-2.5 align-top ${
+                                      cIdx === 0
+                                        ? 'font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap'
+                                        : 'text-slate-700 dark:text-slate-300'
+                                    }`}
+                                  >
+                                    <RichTechText text={localize(cell)} />
+                                  </td>
+                                ))}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
                   )}
 
                   {section.deepDive && (
@@ -414,6 +534,56 @@ export function LessonPhaseContent({
                 ))}
               </ol>
             </nav>
+          )}
+
+          {lesson.references && lesson.references.length > 0 && (
+            <section
+              id="chapter-references"
+              data-testid="lesson-references-card"
+              className="scroll-mt-24 surface-card rounded-2xl p-5 space-y-3"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-[11px] font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                  <Library className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent-primary)' }} />
+                  <span>
+                    {language === 'de' ? 'Weiterführende Quellen & Wikipedia' : 'Further Reading & Wikipedia'}
+                  </span>
+                </div>
+                <span className="text-[11px] font-mono text-slate-500 tabular-nums">
+                  {lesson.references.length}
+                </span>
+              </div>
+              <ul className="divide-y divide-slate-200/80 dark:divide-white/[0.06]">
+                {lesson.references.map((ref) => (
+                  <li key={ref.url} className="py-2.5 first:pt-0 last:pb-0">
+                    <a
+                      href={ref.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group block space-y-1 rounded-lg -mx-2 px-2 py-1 hover:bg-slate-200/60 dark:hover:bg-white/[0.04] transition-colors"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="text-xs sm:text-[13px] font-semibold text-slate-900 dark:text-slate-100 group-hover:underline leading-snug">
+                          {localize(ref.title)}
+                        </span>
+                        <ExternalLink
+                          className="w-3.5 h-3.5 shrink-0 mt-0.5 text-slate-500 dark:text-slate-400 group-hover:text-slate-900 dark:group-hover:text-white transition-colors"
+                          aria-hidden="true"
+                        />
+                      </div>
+                      <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                        {ref.source}
+                      </div>
+                      {ref.summary && (
+                        <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                          {localize(ref.summary)}
+                        </p>
+                      )}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
 
           {lesson.glossary.length > 0 && (

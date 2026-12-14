@@ -1,4 +1,4 @@
-import { BookOpenText, Briefcase, Gamepad2 } from 'lucide-react';
+import { BookOpenText, Briefcase, ChevronRight, Gamepad2 } from 'lucide-react';
 import type { AppView } from '../../types/core';
 
 interface RoadmapStripProps {
@@ -26,100 +26,84 @@ export function RoadmapStrip({
   projectStudioLabel,
   onNavigate,
 }: RoadmapStripProps) {
+  const steps = [
+    {
+      testId: 'roadmap-lessons-btn',
+      view: 'lessons' as const,
+      step: language === 'de' ? '01 · Verstehen' : '01 · Understand',
+      title: lessonsLabel,
+      summary:
+        language === 'de'
+          ? `${totalLessons} Lektionen von Einstieg bis AP2.`
+          : `${totalLessons} lessons from basics to AP2.`,
+      metric: `${completedLessonsCount}/${totalLessons}`,
+      icon: BookOpenText,
+      accent: 'var(--accent-primary)',
+    },
+    {
+      testId: 'roadmap-training-btn',
+      view: 'game-hub' as const,
+      step: language === 'de' ? '02 · Festigen' : '02 · Practice',
+      title: gameHubLabel,
+      summary:
+        language === 'de'
+          ? 'Quiz, Blitz-Karten, Subnetting & Prüfung.'
+          : 'Quiz, flashcards, subnetting & exam.',
+      metric: `${totalQuestionsAnswered} ${language === 'de' ? 'gelöst' : 'solved'}`,
+      icon: Gamepad2,
+      accent: '#D97706',
+    },
+    {
+      testId: 'roadmap-project-btn',
+      view: 'project-studio' as const,
+      step: language === 'de' ? '03 · 50 % Note' : '03 · 50% Grade',
+      title: projectStudioLabel,
+      summary:
+        language === 'de'
+          ? '40h-Projektantrag & Fachgespräch.'
+          : '40h proposal & oral defense.',
+      metric: `${confidentOralCount}/${totalOralCards}`,
+      icon: Briefcase,
+      accent: '#059669',
+    },
+  ];
+
   return (
-    <section data-testid="fisi-roadmap-strip" className="grid grid-cols-1 md:grid-cols-3 gap-4">
-      <button
-        type="button"
-        data-testid="roadmap-lessons-btn"
-        onClick={() => onNavigate('lessons')}
-        className="surface-card-interactive rounded-3xl p-5 text-left flex flex-col justify-between gap-3 cursor-pointer"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <span
-            className="inline-flex items-center gap-2 text-xs font-bold"
-            style={{ color: 'var(--accent-primary)' }}
+    <section
+      data-testid="fisi-roadmap-strip"
+      className="surface-card rounded-2xl grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200/80 dark:divide-white/[0.07] overflow-hidden"
+    >
+      {steps.map((item) => {
+        const Icon = item.icon;
+        return (
+          <button
+            key={item.view}
+            type="button"
+            data-testid={item.testId}
+            onClick={() => onNavigate(item.view)}
+            className="group p-5 text-left transition-colors hover:bg-slate-50/80 dark:hover:bg-white/[0.025] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-500/60"
           >
-            <span
-              className="w-7 h-7 rounded-xl flex items-center justify-center shrink-0"
-              style={{ backgroundColor: 'var(--accent-soft)' }}
-            >
-              <BookOpenText className="w-4 h-4" />
-            </span>
-            <span>{language === 'de' ? 'Schritt 1 · Verstehen' : 'Step 1 · Understand'}</span>
-          </span>
-          <span className="font-mono text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
-            {completedLessonsCount}/{totalLessons}
-          </span>
-        </div>
-        <div>
-          <h3 className="font-display text-base font-extrabold text-slate-900 dark:text-slate-50">
-            {lessonsLabel}
-          </h3>
-          <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
-            {language === 'de'
-              ? `${totalLessons} ausführliche Unterrichtsstunden (Einstieg ab 10. Kl. bis AP2, DNS/Mail & Psychologie) inkl. 14 Mitmach-Laboren.`
-              : `${totalLessons} full classroom lessons (grade-10 foundations through AP2, DNS/Mail & psychology) with 14 hands-on labs.`}
-          </p>
-        </div>
-      </button>
-
-      <button
-        type="button"
-        data-testid="roadmap-training-btn"
-        onClick={() => onNavigate('game-hub')}
-        className="surface-card-interactive rounded-3xl p-5 text-left flex flex-col justify-between gap-3 cursor-pointer"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-2 text-xs font-bold text-amber-600 dark:text-amber-400">
-            <span className="w-7 h-7 rounded-xl bg-amber-100 dark:bg-amber-500/15 flex items-center justify-center shrink-0">
-              <Gamepad2 className="w-4 h-4" />
-            </span>
-            <span>{language === 'de' ? 'Schritt 2 · Üben' : 'Step 2 · Practice'}</span>
-          </span>
-          <span className="font-mono text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
-            {totalQuestionsAnswered} {language === 'de' ? 'gelöst' : 'solved'}
-          </span>
-        </div>
-        <div>
-          <h3 className="font-display text-base font-extrabold text-slate-900 dark:text-slate-50">
-            {gameHubLabel}
-          </h3>
-          <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
-            {language === 'de'
-              ? 'Rapid Quiz, Flashcard Forge, Incident Terminal, Subnetting, RAID & IHK-Prüfungssimulator.'
-              : 'Rapid Quiz, Flashcard Forge, Incident Terminal, Subnetting, RAID & IHK Exam Simulator.'}
-          </p>
-        </div>
-      </button>
-
-      <button
-        type="button"
-        data-testid="roadmap-project-btn"
-        onClick={() => onNavigate('project-studio')}
-        className="surface-card-interactive rounded-3xl p-5 text-left flex flex-col justify-between gap-3 cursor-pointer"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-2 text-xs font-bold text-emerald-600 dark:text-emerald-400">
-            <span className="w-7 h-7 rounded-xl bg-emerald-100 dark:bg-emerald-500/15 flex items-center justify-center shrink-0">
-              <Briefcase className="w-4 h-4" />
-            </span>
-            <span>{language === 'de' ? 'Schritt 3 · 50 % Note' : 'Step 3 · 50% Grade'}</span>
-          </span>
-          <span className="font-mono text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
-            {confidentOralCount}/{totalOralCards}
-          </span>
-        </div>
-        <div>
-          <h3 className="font-display text-base font-extrabold text-slate-900 dark:text-slate-50">
-            {projectStudioLabel}
-          </h3>
-          <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
-            {language === 'de'
-              ? '40h-Projektantrag-Prüfer + 15-Min-Fachgespräch-Trainer für das wichtigste Sperrfach.'
-              : '40h FISI proposal validator + 15-min oral defense trainer for the 50% capstone.'}
-          </p>
-        </div>
-      </button>
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="inline-flex items-center gap-1.5 font-semibold" style={{ color: item.accent }}>
+                <Icon className="w-3.5 h-3.5 shrink-0" />
+                <span>{item.step}</span>
+              </span>
+              <span className="font-mono text-[11.5px] text-slate-400 dark:text-slate-500 tabular-nums">
+                {item.metric}
+              </span>
+            </div>
+            <div className="mt-2.5 flex items-center justify-between gap-2">
+              <h3 className="font-display text-[15px] font-semibold text-slate-900 dark:text-slate-50 group-hover:text-[color:var(--accent-primary)] transition-colors">
+                {item.title}
+              </h3>
+              <ChevronRight className="w-4 h-4 text-slate-300 dark:text-slate-600 group-hover:text-slate-600 dark:group-hover:text-slate-300 group-hover:translate-x-0.5 transition-all shrink-0" />
+            </div>
+            <p className="text-[13px] text-slate-500 dark:text-slate-400 mt-1 line-clamp-1">
+              {item.summary}
+            </p>
+          </button>
+        );
+      })}
     </section>
   );
 }

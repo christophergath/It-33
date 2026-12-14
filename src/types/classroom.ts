@@ -59,12 +59,26 @@ export interface GlossaryTerm {
   simpleExplanation: LocalizedText;
 }
 
+export interface ReadingComparisonTable {
+  caption: LocalizedText;
+  headers: LocalizedText[];
+  rows: LocalizedText[][];
+}
+
 export interface ReadingSection {
   heading: LocalizedText;
   paragraphs: LocalizedText[];
   bulletPoints?: LocalizedText[];
   formulaOrCommand?: string;
+  comparisonTable?: ReadingComparisonTable;
   deepDive?: LocalizedText;
+}
+
+export interface LessonReference {
+  title: LocalizedText;
+  url: string;
+  source: string;
+  summary?: LocalizedText;
 }
 
 export interface InlineClozeItem {
@@ -103,21 +117,25 @@ export interface ClassroomLesson {
   keyTakeaway: LocalizedText;
   learningObjectives?: LocalizedText[];
 
-  // Phase 1: Everyday analogy (10th grade accessible) + glossary
+  // Phase 1: Everyday analogy (kid-friendly, zero prior knowledge) + glossary
   everydayAnalogy: {
     title: LocalizedText;
     story: LocalizedText;
+    simpleStory?: LocalizedText[];
+    howItWorksSteps?: LocalizedText[];
+    ahaMoment?: LocalizedText;
     mapping: { everyday: LocalizedText; itConcept: LocalizedText }[];
   };
   glossary: GlossaryTerm[];
 
-  // Phase 2: Full structured textbook reading + inline active recall + IHK exam depth
+  // Phase 2: Full structured textbook reading + inline active recall + IHK exam depth + external references
   readingSections: ReadingSection[];
   inlineCloze?: InlineClozeItem[];
   ihkDeepDive: {
     heading: LocalizedText;
     points: LocalizedText[];
   };
+  references?: LessonReference[];
 
   // Phase 3: Interactive Offline Mini-Lab (1 of 19 designer-grade widgets)
   interactiveLab: {

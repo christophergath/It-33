@@ -11,6 +11,7 @@ import {
   Gamepad2,
   GraduationCap,
   HardDrive,
+  Joystick,
   Layers,
   LayoutDashboard,
   Menu,
@@ -24,6 +25,7 @@ import type { GameLaunchConfig } from '../../store/useGameStore';
 import { useGameStore } from '../../store/useGameStore';
 import { useTranslation } from '../../i18n/useTranslation';
 import { isCardDue } from '../../engine/sm2Engine';
+import { ARCADE_GAMES } from '../../engine/arcadeCatalog';
 import { audioEngine } from '../../engine/audioEngine';
 import { EASE_OUT_EXPO } from '../../config/motion';
 
@@ -74,6 +76,7 @@ export function MobileBottomNav({
     trainingSheetOpen ||
     activeView === 'game-hub' ||
     activeView.startsWith('game-') ||
+    activeView.startsWith('arcade-') ||
     activeView === 'calc-lab';
 
   const sheetTrainingModes: {
@@ -299,26 +302,40 @@ export function MobileBottomNav({
                   })}
                 </div>
 
-                {/* Quick Secondary Links: Affirmationen & Trainings-Hub Overview */}
-                <div className="grid grid-cols-2 gap-2.5 pt-1 pb-2">
+                {/* Quick Secondary Links: Games Arcade, Affirmationen & Trainings-Hub */}
+                <div className="space-y-2.5 pt-1 pb-2">
                   <button
                     type="button"
-                    onClick={() => navigatePrimary('affirmations')}
-                    className="min-h-[46px] px-3.5 py-2.5 rounded-2xl btn-secondary text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
+                    onClick={() => navigatePrimary('arcade-hub')}
+                    className="w-full min-h-[48px] px-4 py-2.5 rounded-2xl btn-accent text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
                   >
-                    <Flower2 className="w-4 h-4 shrink-0" style={{ color: 'var(--accent-primary)' }} />
-                    <span className="truncate">{t('navAffirmations')}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => navigatePrimary('game-hub')}
-                    className="min-h-[46px] px-3.5 py-2.5 rounded-2xl btn-accent text-xs inline-flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <Gamepad2 className="w-4 h-4 shrink-0" />
-                    <span className="truncate">
-                      {language === 'de' ? 'Alle im Hub' : 'Open Hub'}
+                    <Joystick className="w-4 h-4 shrink-0" />
+                    <span>
+                      {language === 'de'
+                        ? `Games Arcade (${ARCADE_GAMES.length} Lernspiele)`
+                        : `Games Arcade (${ARCADE_GAMES.length} Games)`}
                     </span>
                   </button>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => navigatePrimary('affirmations')}
+                      className="min-h-[44px] px-3.5 py-2 rounded-2xl btn-secondary text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <Flower2 className="w-4 h-4 shrink-0" style={{ color: 'var(--accent-primary)' }} />
+                      <span className="truncate">{t('navAffirmations')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigatePrimary('game-hub')}
+                      className="min-h-[44px] px-3.5 py-2 rounded-2xl btn-secondary text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <Gamepad2 className="w-4 h-4 shrink-0" style={{ color: 'var(--accent-primary)' }} />
+                      <span className="truncate">
+                        {language === 'de' ? 'Alle im Hub' : 'Open Hub'}
+                      </span>
+                    </button>
+                  </div>
                 </div>
               </div>
             </motion.div>

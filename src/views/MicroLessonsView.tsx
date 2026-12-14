@@ -224,10 +224,10 @@ export function MicroLessonsView() {
       </div>
 
       {/* Lesson Hero + 5-Phase Stepper */}
-      <section className="surface-card rounded-3xl p-5 sm:p-6 space-y-4">
+      <section className="surface-card rounded-2xl p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-slate-500 dark:text-slate-400">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-bold" style={{ color: 'var(--accent-primary)' }}>
+            <span className="font-semibold" style={{ color: 'var(--accent-primary)' }}>
               #{String(activeLesson.order).padStart(2, '0')}
             </span>
             <span>·</span>
@@ -256,35 +256,35 @@ export function MicroLessonsView() {
           )}
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
-          <div className="lg:col-span-7 flex items-start gap-4">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-7 flex items-start gap-3.5">
             <div
-              className={`w-12 h-12 rounded-2xl border flex items-center justify-center shrink-0 mt-0.5 ${activeTopicIcon.badgeClass}`}
+              className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 mt-0.5 ${activeTopicIcon.badgeClass}`}
               aria-hidden="true"
             >
-              <ActiveTopicIcon className="w-6 h-6" />
+              <ActiveTopicIcon className="w-5 h-5" />
             </div>
-            <div className="space-y-2 min-w-0">
-              <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-slate-100 leading-tight">
+            <div className="space-y-1.5 min-w-0">
+              <h1 className="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100 leading-tight">
                 {l(activeLesson.title)}
               </h1>
-              <p className="text-sm sm:text-[15px] text-slate-600 dark:text-slate-400 leading-relaxed">
+              <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
                 {l(activeLesson.subtitle)}
               </p>
             </div>
           </div>
 
-          <div className="lg:col-span-5 surface-inset rounded-2xl p-4 border border-slate-200/80 dark:border-white/[0.1] space-y-1.5">
+          <div className="lg:col-span-5 lg:border-l lg:border-slate-200/80 dark:lg:border-white/[0.08] lg:pl-6 space-y-1.5">
             <div
-              className="inline-flex items-center gap-1.5 text-[11px] font-bold"
+              className="inline-flex items-center gap-1.5 text-[11px] font-semibold"
               style={{ color: 'var(--accent-primary)' }}
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>{language === 'de' ? 'Merksatz für die Prüfung' : 'Key Exam Takeaway'}</span>
             </div>
             <p
-              className={`font-medium text-slate-800 dark:text-slate-100 prose-readable ${
-                isLargeFont ? 'text-base leading-[1.72]' : 'text-sm leading-[1.65]'
+              className={`font-medium text-slate-700 dark:text-slate-200 prose-readable ${
+                isLargeFont ? 'text-base leading-[1.72]' : 'text-[13.5px] leading-[1.62]'
               }`}
             >
               <RichTechText text={l(activeLesson.keyTakeaway)} />

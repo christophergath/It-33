@@ -1,12 +1,42 @@
 import type {
   ClassroomLesson,
   ClassroomMiniCheck,
+  GlossaryTerm,
   InlineClozeItem,
   InteractiveLabType,
   LernfeldId,
+  LessonReference,
   ReadingSection,
 } from '../../types/classroom';
 import type { LocalizedText } from '../../types/core';
+import type { TextbookExpansion } from './textbookTypes';
+import { TEXTBOOK_STAGE_0 } from './textbookStage0';
+import { TEXTBOOK_STAGE_1 } from './textbookStage1';
+import { TEXTBOOK_STAGE_2_PART_A } from './textbookStage2PartA';
+import { TEXTBOOK_STAGE_2_PART_B } from './textbookStage2PartB';
+import { TEXTBOOK_STAGE_3 } from './textbookStage3';
+import type { SimpleExplanationPack } from './simpleExplainTypes';
+import { SIMPLE_EXPLAIN_STAGE_0 } from './simpleExplainStage0';
+import { SIMPLE_EXPLAIN_STAGE_1 } from './simpleExplainStage1';
+import { SIMPLE_EXPLAIN_STAGE_2_PART_A } from './simpleExplainStage2PartA';
+import { SIMPLE_EXPLAIN_STAGE_2_PART_B } from './simpleExplainStage2PartB';
+import { SIMPLE_EXPLAIN_STAGE_3 } from './simpleExplainStage3';
+
+const ALL_TEXTBOOK_EXPANSIONS: Record<string, TextbookExpansion> = {
+  ...TEXTBOOK_STAGE_0,
+  ...TEXTBOOK_STAGE_1,
+  ...TEXTBOOK_STAGE_2_PART_A,
+  ...TEXTBOOK_STAGE_2_PART_B,
+  ...TEXTBOOK_STAGE_3,
+};
+
+const ALL_SIMPLE_EXPLANATIONS: Record<string, SimpleExplanationPack> = {
+  ...SIMPLE_EXPLAIN_STAGE_0,
+  ...SIMPLE_EXPLAIN_STAGE_1,
+  ...SIMPLE_EXPLAIN_STAGE_2_PART_A,
+  ...SIMPLE_EXPLAIN_STAGE_2_PART_B,
+  ...SIMPLE_EXPLAIN_STAGE_3,
+};
 
 /**
  * Official KMK AO-2020 Lernfeld mapping for all 43 pre-existing lessons.
@@ -1094,10 +1124,22 @@ function buildFallbackKeywords(lesson: ClassroomLesson): string[] {
 
 export function enrichClassroomLesson(lesson: ClassroomLesson): ClassroomLesson {
   const patch = SHALLOW_LESSON_DEEPENING[lesson.id];
+  const textbook = ALL_TEXTBOOK_EXPANSIONS[lesson.id];
+  const simpleExplain = ALL_SIMPLE_EXPLANATIONS[lesson.id];
   const labUpgrade = LESSON_LAB_UPGRADES[lesson.id];
   const lernfeld = lesson.lernfeld ?? LESSON_LERNFELD_MAP[lesson.id] ?? 'lf3';
 
-  const mergedReadingSections: ReadingSection[] = [
+  const enrichedEverydayAnalogy = simpleExplain
+    ? {
+        ...lesson.everydayAnalogy,
+        story: simpleExplain.simpleStory[0] ?? lesson.everydayAnalogy.story,
+        simpleStory: simpleExplain.simpleStory,
+        howItWorksSteps: simpleExplain.howItWorksSteps,
+        ahaMoment: simpleExplain.ahaMoment,
+      }
+    : lesson.everydayAnalogy;
+
+  const baseSections: ReadingSection[] = [
     ...lesson.readingSections.map((sec, idx) => {
       if (idx === 0 && !sec.deepDive && lesson.ihkDeepDive.points[0]) {
         return {
@@ -1109,6 +1151,30 @@ export function enrichClassroomLesson(lesson: ClassroomLesson): ClassroomLesson 
     }),
     ...(patch?.extraReadingSections ?? []),
   ];
+
+  const seenHeadings = new Set(baseSections.map((s) => s.heading.de.trim().toLowerCase()));
+  const textbookSections = (textbook?.extraReadingSections ?? []).filter(
+    (s) => !seenHeadings.has(s.heading.de.trim().toLowerCase())
+  );
+
+  const mergedReadingSections: ReadingSection[] = [...baseSections, ...textbookSections];
+
+  const seenGlossary = new Set(lesson.glossary.map((g) => g.term.trim().toLowerCase()));
+  const mergedGlossary: GlossaryTerm[] = [
+    ...lesson.glossary,
+    ...(textbook?.extraGlossary ?? []).filter(
+      (g) => !seenGlossary.has(g.term.trim().toLowerCase())
+    ),
+  ];
+
+  const mergedReferences: LessonReference[] = [];
+  const seenUrls = new Set<string>();
+  for (const ref of [...(lesson.references ?? []), ...(textbook?.references ?? [])]) {
+    if (!seenUrls.has(ref.url)) {
+      seenUrls.add(ref.url);
+      mergedReferences.push(ref);
+    }
+  }
 
   const mergedMiniChecks: ClassroomMiniCheck[] = [
     ...lesson.miniChecks,
@@ -1130,12 +1196,21 @@ export function enrichClassroomLesson(lesson: ClassroomLesson): ClassroomLesson 
       ? lesson.feynmanKeywords
       : patch?.feynmanKeywords ?? buildFallbackKeywords(lesson);
 
+  const estimatedMinutes =
+    textbookSections.length > 0
+      ? Math.max(lesson.estimatedMinutes + 6, 18)
+      : lesson.estimatedMinutes;
+
   return {
     ...lesson,
+    estimatedMinutes,
     lernfeld,
+    everydayAnalogy: enrichedEverydayAnalogy,
     learningObjectives,
+    glossary: mergedGlossary,
     readingSections: mergedReadingSections,
     inlineCloze,
+    references: mergedReferences.length > 0 ? mergedReferences : undefined,
     interactiveLab: labUpgrade ?? lesson.interactiveLab,
     miniChecks: mergedMiniChecks,
     feynmanKeywords,

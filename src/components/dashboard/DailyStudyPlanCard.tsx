@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Flame, Sparkles } from 'lucide-react';
+import { Check, ChevronRight, Flame, Sparkles } from 'lucide-react';
 import type {
   AppView,
   DailyMission,
@@ -7,6 +7,7 @@ import type {
 } from '../../types/core';
 import type { GameLaunchConfig } from '../../store/useGameStore';
 import type { DailyStudyPlan } from '../../engine/masteryEngine';
+import { StudioSectionHeading } from '../shared/StudioPrimitives';
 
 interface DailyStudyPlanCardProps {
   language: 'de' | 'en';
@@ -37,99 +38,84 @@ export function DailyStudyPlanCard({
 }: DailyStudyPlanCardProps) {
   return (
     <>
-      {/* Smart Daily Study Plan + Weekly Boss CTA */}
-      <section className="surface-card rounded-3xl p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="font-display text-base font-extrabold text-slate-900 dark:text-slate-100">
-              {language === 'de' ? 'Dein entspannter Tages-Lernplan' : 'Your Adaptive Daily Study Plan'}
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
-              {language === 'de'
-                ? `~${dailyPlan.totalMinutes} Min. · Lernkarten fällig: ${dailyPlan.dueSm2Count} · Lücken: ${dailyPlan.leechCount}`
-                : `~${dailyPlan.totalMinutes} min · SM-2 Due: ${dailyPlan.dueSm2Count} · Gaps: ${dailyPlan.leechCount}`}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => onLaunchGame('game-weekly-boss')}
-            className="btn-secondary px-3.5 py-2 rounded-2xl text-xs font-bold inline-flex items-center gap-1.5 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-500/35 hover:bg-amber-50 dark:hover:bg-amber-500/10 cursor-pointer"
-          >
-            <Flame className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
-            <span>{language === 'de' ? 'Wochen-Boss (15 Min.)' : 'Weekly Boss (15m)'}</span>
-          </button>
-        </div>
-
-        <div className="divide-y divide-slate-200/80 dark:divide-white/[0.07]">
-          {dailyPlan.items.map((item) => (
-            <div
-              key={item.id}
-              className="py-3.5 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+      {/* Adaptive Daily Study Plan */}
+      <section className="space-y-3">
+        <StudioSectionHeading
+          title={language === 'de' ? 'Tages-Lernplan' : 'Daily Study Plan'}
+          meta={`~${dailyPlan.totalMinutes} min · ${dailyPlan.dueSm2Count} ${language === 'de' ? 'fällig' : 'due'}`}
+          action={
+            <button
+              type="button"
+              onClick={() => onLaunchGame('game-weekly-boss')}
+              className="text-xs font-semibold text-amber-600 dark:text-amber-400 hover:underline inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
             >
-              <div className="min-w-0 space-y-0.5">
-                <div className="flex items-center gap-2 text-xs sm:text-[13.5px] font-bold text-slate-900 dark:text-slate-100">
-                  <span
-                    className={`font-mono text-[11px] font-bold ${
-                      item.priority === 'high'
-                        ? 'text-rose-600 dark:text-rose-400'
-                        : item.priority === 'medium'
-                          ? 'text-amber-600 dark:text-amber-400'
-                          : 'text-emerald-600 dark:text-emerald-400'
-                    }`}
-                  >
-                    {item.minutes}m
-                  </span>
-                  <span className="truncate">{localize(item.title)}</span>
+              <Flame className="w-3.5 h-3.5" />
+              <span>{language === 'de' ? 'Wochen-Boss' : 'Weekly Boss'}</span>
+            </button>
+          }
+        />
+
+        <div className="studio-list">
+          {dailyPlan.items.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() =>
+                onLaunchGame(item.targetView, {
+                  ...item.launchConfig,
+                  examTrack: activeTrack,
+                })
+              }
+              className="studio-row group w-full px-4 sm:px-5 py-3.5 flex items-center justify-between gap-4 text-left cursor-pointer"
+            >
+              <div className="flex items-center gap-3.5 min-w-0">
+                <span
+                  className={`font-mono text-xs font-semibold tabular-nums w-9 shrink-0 ${
+                    item.priority === 'high'
+                      ? 'text-rose-600 dark:text-rose-400'
+                      : item.priority === 'medium'
+                        ? 'text-amber-600 dark:text-amber-400'
+                        : 'text-emerald-600 dark:text-emerald-400'
+                  }`}
+                >
+                  {item.minutes}m
+                </span>
+                <div className="min-w-0">
+                  <div className="text-[14px] font-semibold text-slate-900 dark:text-slate-50 group-hover:text-[color:var(--accent-primary)] transition-colors truncate">
+                    {localize(item.title)}
+                  </div>
+                  <div className="text-[12.5px] text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5">
+                    {localize(item.detail)}
+                  </div>
                 </div>
-                <p className="text-xs text-slate-500 dark:text-slate-400">{localize(item.detail)}</p>
               </div>
-              <button
-                type="button"
-                onClick={() =>
-                  onLaunchGame(item.targetView, {
-                    ...item.launchConfig,
-                    examTrack: activeTrack,
-                  })
-                }
-                className="btn-secondary px-3.5 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <span>{language === 'de' ? 'Starten' : 'Start'}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
+              <ChevronRight className="w-4 h-4 text-slate-300 dark:text-slate-600 group-hover:text-slate-600 dark:group-hover:text-slate-300 group-hover:translate-x-0.5 transition-all shrink-0" />
+            </button>
           ))}
         </div>
       </section>
 
       {/* Daily Missions */}
-      <section className="surface-card rounded-3xl p-6 space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="font-display text-base font-extrabold text-slate-900 dark:text-slate-100">
-            {labels.dailyMissions}
-          </h2>
-          <span className="text-xs font-mono text-slate-500 dark:text-slate-400 tabular-nums">
-            {missionsDate}
-          </span>
-        </div>
+      <section className="space-y-3">
+        <StudioSectionHeading title={labels.dailyMissions} meta={missionsDate} />
 
-        <div className="divide-y divide-slate-200/80 dark:divide-white/[0.07]">
+        <div className="studio-list">
           {missions.map((mission) => {
             const pct = Math.min(100, Math.round((mission.progress / mission.target) * 100));
             const canClaim = mission.progress >= mission.target && !mission.claimed;
             return (
-              <div key={mission.id} className="py-3.5 first:pt-0 last:pb-0 space-y-2.5">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="text-[13.5px] font-semibold text-slate-800 dark:text-slate-100 leading-snug">
+              <div key={mission.id} className="studio-row-static px-4 sm:px-5 py-3.5 space-y-2">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="text-[13.5px] font-medium text-slate-800 dark:text-slate-100 truncate">
                     {localize(mission.title)}
                   </div>
                   <span className="font-mono text-xs font-semibold text-emerald-600 dark:text-emerald-400 whitespace-nowrap shrink-0 tabular-nums">
-                    {/* Coins (TC) paused for now: +{mission.rewardCredits} TC · */}
                     +{mission.rewardXp} XP
                   </span>
                 </div>
 
                 <div className="flex items-center gap-3">
-                  <div className="flex-1 h-2 bg-slate-200/90 dark:bg-white/[0.09] rounded-full overflow-hidden">
+                  <div className="flex-1 h-1.5 bg-slate-200/85 dark:bg-white/[0.08] rounded-full overflow-hidden">
                     <div
                       className="h-full rounded-full transition-[width] duration-300"
                       style={{
@@ -138,11 +124,11 @@ export function DailyStudyPlanCard({
                       }}
                     />
                   </div>
-                  <span className="font-mono text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums w-9 text-right">
+                  <span className="font-mono text-[11px] text-slate-400 dark:text-slate-500 tabular-nums w-9 text-right">
                     {mission.progress}/{mission.target}
                   </span>
                   {mission.claimed ? (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
                       <Check className="w-3.5 h-3.5" />
                       {labels.claimed}
                     </span>
@@ -150,7 +136,7 @@ export function DailyStudyPlanCard({
                     <button
                       type="button"
                       onClick={() => onClaimMission(mission.id)}
-                      className="px-3 py-1 rounded-xl text-[11px] font-bold bg-emerald-600 text-white hover:bg-emerald-500 inline-flex items-center gap-1 whitespace-nowrap cursor-pointer shadow-xs"
+                      className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-600 text-white hover:bg-emerald-500 inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
                     >
                       <Sparkles className="w-3 h-3" />
                       {labels.claimReward}
