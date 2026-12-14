@@ -1,4 +1,4 @@
-import { BookOpenText, Briefcase, ChevronRight, Gamepad2 } from 'lucide-react';
+import { BookOpenText, ChevronRight, ClipboardCheck, Gamepad2 } from 'lucide-react';
 import type { AppView } from '../../types/core';
 
 interface RoadmapStripProps {
@@ -6,11 +6,11 @@ interface RoadmapStripProps {
   completedLessonsCount: number;
   totalLessons: number;
   totalQuestionsAnswered: number;
-  confidentOralCount: number;
-  totalOralCards: number;
+  completedExamsCount: number;
+  passedExamsCount: number;
   lessonsLabel: string;
   gameHubLabel: string;
-  projectStudioLabel: string;
+  examSimulatorLabel: string;
   onNavigate: (view: AppView) => void;
 }
 
@@ -19,11 +19,11 @@ export function RoadmapStrip({
   completedLessonsCount,
   totalLessons,
   totalQuestionsAnswered,
-  confidentOralCount,
-  totalOralCards,
+  completedExamsCount,
+  passedExamsCount,
   lessonsLabel,
   gameHubLabel,
-  projectStudioLabel,
+  examSimulatorLabel,
   onNavigate,
 }: RoadmapStripProps) {
   const steps = [
@@ -47,23 +47,26 @@ export function RoadmapStrip({
       title: gameHubLabel,
       summary:
         language === 'de'
-          ? 'Quiz, Blitz-Karten, Subnetting & Prüfung.'
-          : 'Quiz, flashcards, subnetting & exam.',
+          ? 'Quiz, Blitz-Karten, Subnetting & Rechen-Lab.'
+          : 'Quiz, flashcards, subnetting & math lab.',
       metric: `${totalQuestionsAnswered} ${language === 'de' ? 'gelöst' : 'solved'}`,
       icon: Gamepad2,
       accent: '#D97706',
     },
     {
-      testId: 'roadmap-project-btn',
-      view: 'project-studio' as const,
-      step: language === 'de' ? '03 · 50 % Note' : '03 · 50% Grade',
-      title: projectStudioLabel,
+      testId: 'roadmap-exam-btn',
+      view: 'game-exam-simulator' as const,
+      step: language === 'de' ? '03 · Prüfen' : '03 · Simulate',
+      title: examSimulatorLabel,
       summary:
         language === 'de'
-          ? '40h-Projektantrag & Fachgespräch.'
-          : '40h proposal & oral defense.',
-      metric: `${confidentOralCount}/${totalOralCards}`,
-      icon: Briefcase,
+          ? 'Echte 100-Punkte-IHK-Simulationen (AO 2020).'
+          : 'Full 100-point IHK exam simulations (AO 2020).',
+      metric:
+        completedExamsCount > 0
+          ? `${passedExamsCount}/${completedExamsCount} ${language === 'de' ? 'best.' : 'pass'}`
+          : '100 Pkt.',
+      icon: ClipboardCheck,
       accent: '#059669',
     },
   ];

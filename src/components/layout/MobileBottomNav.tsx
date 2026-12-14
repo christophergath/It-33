@@ -3,7 +3,6 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   Binary,
   BookMarked,
-  BookOpen,
   Calculator,
   ClipboardCheck,
   Flame,
@@ -75,7 +74,7 @@ export function MobileBottomNav({
   const isTrainingActive =
     trainingSheetOpen ||
     activeView === 'game-hub' ||
-    activeView.startsWith('game-') ||
+    (activeView.startsWith('game-') && activeView !== 'game-exam-simulator') ||
     activeView.startsWith('arcade-') ||
     activeView === 'calc-lab';
 
@@ -107,12 +106,6 @@ export function MobileBottomNav({
       label: t('modeIncidentTerminal'),
       hint: language === 'de' ? '30 Praxis-Tickets' : '30 NOC Tickets',
       icon: Terminal,
-    },
-    {
-      id: 'game-exam-simulator',
-      label: language === 'de' ? 'Prüfungssim.' : 'Exam Sim',
-      hint: 'AP1 · AP2 · WiSo',
-      icon: ClipboardCheck,
     },
     {
       id: 'game-osi-port',
@@ -167,6 +160,14 @@ export function MobileBottomNav({
       onClick: () => navigatePrimary('dashboard'),
     },
     {
+      id: 'exam',
+      label: language === 'de' ? 'IHK Prüfung' : 'IHK Exam',
+      icon: ClipboardCheck,
+      active: activeView === 'game-exam-simulator' && !trainingSheetOpen,
+      onClick: () =>
+        launchMode('game-exam-simulator', { examPresetId: undefined, examTab: 'exams' }),
+    },
+    {
       id: 'lessons',
       label: language === 'de' ? 'Unterricht' : 'Lessons',
       icon: GraduationCap,
@@ -183,13 +184,6 @@ export function MobileBottomNav({
         audioEngine.playClick();
         onToggleTrainingSheet();
       },
-    },
-    {
-      id: 'cheat-sheets',
-      label: language === 'de' ? 'Formeln' : 'Formulas',
-      icon: BookOpen,
-      active: activeView === 'cheat-sheets' && !trainingSheetOpen,
-      onClick: () => navigatePrimary('cheat-sheets'),
     },
     {
       id: 'menu',

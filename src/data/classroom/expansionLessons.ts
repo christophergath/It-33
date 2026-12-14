@@ -1436,7 +1436,7 @@ export const EXPANSION_FISI_LESSONS: ClassroomLesson[] = [
       },
     ],
     feynmanKeywords: ['Break-Even', 'Amortisation', 'CapEx', 'OpEx', 'MTBF', 'TCO'],
-    nextAction: { label: { de: 'Im 50-%-Projekt-Studio planen', en: 'Open Project Studio' }, targetView: 'project-studio' },
+    nextAction: { label: { de: 'Im IHK-Prüfungssimulator testen', en: 'Test in IHK Exam Simulator' }, targetView: 'game-exam-simulator' },
   },
 
   // 55: Umschulungs-Kompass (LF1–LF12) & Mündliche Fachgespräch-Rhetorik
@@ -1566,6 +1566,6 @@ export const EXPANSION_FISI_LESSONS: ClassroomLesson[] = [
       },
     ],
     feynmanKeywords: ['50 %', 'AP1', 'AP2', 'Sperrfach', 'Nutzwertanalyse', 'Rollback'],
-    nextAction: { label: { de: 'Fachgespräch-Karten im Projekt-Studio', en: 'Practice Oral Defense Cards' }, targetView: 'project-studio' },
+    nextAction: { label: { de: 'Im IHK-Prüfungssimulator testen', en: 'Test in IHK Exam Simulator' }, targetView: 'game-exam-simulator' },
   },
 ];

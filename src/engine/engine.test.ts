@@ -31,6 +31,18 @@ import {
   scoreExamQuestionPartialCredit,
 } from './examGrader';
 import {
+  buildExamBlueprint,
+  evaluateExamBlueprint,
+  getPresetDurationMinutes,
+  gradeNumericTask,
+  gradeShortTextTask,
+  parseGermanNumber,
+} from './examBlueprintEngine';
+import {
+  EXAM_NUMERIC_TASKS,
+  EXAM_SHORT_TEXT_TASKS,
+} from '../data/examRichTasks';
+import {
   compressIpv6,
   executeSqlQuery,
   expandIpv6,
@@ -84,7 +96,6 @@ import {
   computeRaidSimulation,
   computeWindowsEffectiveAccess,
 } from './classroomLabEngines';
-import { FACHGESPRAECH_CARDS } from '../data/projectStudioData';
 import {
   buildInterleavedQueue,
   computeAllModuleMastery,
@@ -559,7 +570,6 @@ test('AO-2020 curriculum expansion, Micro-Lessons, Fachgespräch cards & v2->v3 
   assert.ok(CORE_FLASHCARDS.length >= 42, `Expected >=42 flashcards, got ${CORE_FLASHCARDS.length}`);
   assert.ok(CHEAT_SHEETS.length >= 12, `Expected >=12 cheat sheets, got ${CHEAT_SHEETS.length}`);
   assert.ok(MICRO_LESSONS.length >= 8, `Expected >=8 micro-lessons, got ${MICRO_LESSONS.length}`);
-  assert.ok(FACHGESPRAECH_CARDS.length >= 12);
 
   // Verify v2 -> v3 backward-compatible migration preserves old profile and initializes v3 fields
   const migrated = normalizeLoadedState({
@@ -2103,4 +2113,123 @@ test('Binary Drop 2.0: manual 8-bit bowl forging (↑/↓ + Enter), Auto-Bit pow
   assert.equal(getBinaryDropRank(10).multiplier, 3);
 });
 
+test('IHK Exam Simulator 3.0: exact 100-point multi-format blueprints, German math parser, rubric grader & lesson link integrity', () => {
+  // 1. German & English number parsing
+  assert.equal(parseGermanNumber('171,8'), 171.8);
+  assert.equal(parseGermanNumber('15.180,50 €'), 15180.5);
+  assert.equal(parseGermanNumber('102 Min.'), 102);
+  assert.equal(parseGermanNumber('1.35'), 1.35);
+  assert.equal(parseGermanNumber('15.180'), 15180);
+  assert.equal(parseGermanNumber('   '), null);
 
+  // 2. Every preset in official, compact, and relaxed timing sums to EXACTLY 100 IHK points
+  for (const preset of EXAM_PRESETS) {
+    for (const mode of ['official', 'compact', 'relaxed'] as const) {
+      const bp = buildExamBlueprint(preset, mode, true, ALL_QUESTIONS);
+      assert.equal(
+        bp.totalPoints,
+        100,
+        `Blueprint ${preset.id}/${mode} must sum to exactly 100 points, got ${bp.totalPoints}`
+      );
+      const summed = bp.tasks.reduce((acc, task) => acc + task.points, 0);
+      assert.equal(summed, 100, `Sum of task.points for ${preset.id}/${mode} must be 100`);
+      assert.ok(bp.situations.length >= 2, `${preset.id} must have >= 2 Handlungssituationen`);
+      assert.ok(
+        bp.tasks.some((t) => t.kind === 'choice'),
+        `${preset.id} must include choice tasks`
+      );
+      assert.ok(
+        bp.tasks.some((t) => t.kind === 'numeric'),
+        `${preset.id} must include numeric tasks`
+      );
+      assert.ok(
+        bp.tasks.some((t) => t.kind === 'short-text'),
+        `${preset.id} must include short-text operator tasks`
+      );
+      if (mode === 'official') {
+        assert.equal(
+          bp.allowFormulaSheet,
+          false,
+          'Official IHK mode must always lock the formula sheet'
+        );
+        assert.ok(getPresetDurationMinutes(preset, 'official') > 0);
+      } else if (mode === 'relaxed') {
+        assert.equal(bp.durationMinutes, 0);
+        assert.equal(bp.allowFormulaSheet, true);
+      }
+    }
+  }
+
+  // 3. Official written sections embed interactive practical cases
+  const bpAp1 = buildExamBlueprint(EXAM_PRESETS[0], 'official', false, ALL_QUESTIONS);
+  assert.ok(bpAp1.tasks.some((t) => t.kind === 'case-cpm'), 'AP1 must embed CPM case');
+  const bpAp2P1 = buildExamBlueprint(EXAM_PRESETS[1], 'official', false, ALL_QUESTIONS);
+  assert.ok(bpAp2P1.tasks.some((t) => t.kind === 'case-vlsm'), 'AP2 Part 1 must embed VLSM case');
+  const bpAp2P2 = buildExamBlueprint(EXAM_PRESETS[2], 'official', false, ALL_QUESTIONS);
+  assert.ok(
+    bpAp2P2.tasks.some((t) => t.kind === 'case-firewall') &&
+      bpAp2P2.tasks.some((t) => t.kind === 'case-sql'),
+    'AP2 Part 2 must embed Firewall ACL + SQL cases'
+  );
+
+  // 4. Numeric grading: exact, tolerance, partial credit, wrong
+  const powerTask = EXAM_NUMERIC_TASKS.find((n) => n.id === 'num_ap1_power_socket')!;
+  assert.equal(gradeNumericTask(powerTask, '11', 6).status, 'full');
+  assert.equal(gradeNumericTask(powerTask, '11 PCs', 6).status, 'full');
+  assert.equal(gradeNumericTask(powerTask, '12', 6).status, 'wrong');
+
+  const procTask = EXAM_NUMERIC_TASKS.find((n) => n.id === 'num_ap1_procurement')!;
+  assert.equal(gradeNumericTask(procTask, '15.180 €', 8).status, 'full');
+  assert.equal(gradeNumericTask(procTask, '15400', 8).status, 'partial');
+  assert.equal(gradeNumericTask(procTask, '9000', 8).status, 'wrong');
+
+  const transferTask = EXAM_NUMERIC_TASKS.find((n) => n.id === 'num_ap1_transfer')!;
+  assert.equal(gradeNumericTask(transferTask, '171,8', 8).status, 'full');
+  assert.equal(gradeNumericTask(transferTask, '172,1 s', 8).status, 'full');
+
+  // 5. Short-text rubric grading: every official model answer must score full credit, plus partial & empty checks
+  for (const txt of EXAM_SHORT_TEXT_TASKS) {
+    const modelRes = gradeShortTextTask(txt, txt.modelAnswer.de, 8);
+    assert.equal(
+      modelRes.status,
+      'full',
+      `Model answer for ${txt.id} must score full credit against its own rubric`
+    );
+    assert.equal(modelRes.earnedPoints, 8);
+  }
+  const dsgvoTask = EXAM_SHORT_TEXT_TASKS.find((s) => s.id === 'txt_ap1_dsgvo')!;
+  const partialShortRes = gradeShortTextTask(
+    dsgvoTask,
+    'Wir schließen einen AVV nach Art. 28 ab und nutzen TLS-Verschlüsselung.',
+    8
+  );
+  assert.equal(partialShortRes.status, 'partial');
+  assert.ok(partialShortRes.earnedPoints > 0 && partialShortRes.earnedPoints < 8);
+  assert.equal(gradeShortTextTask(dsgvoTask, '', 8).earnedPoints, 0);
+
+  // 6. End-to-end blueprint evaluation produces 100/100 on empty = 0 and realistic breakdown
+  const emptyEval = evaluateExamBlueprint(bpAp2P2, {});
+  assert.equal(emptyEval.points100, 0);
+  assert.equal(emptyEval.maxPoints, 100);
+  assert.equal(emptyEval.grade.passed, false);
+  assert.equal(emptyEval.bySituation.length, bpAp2P2.situations.length);
+
+  // 7. Every referenced lessonId in EXAM_NUMERIC_TASKS & EXAM_SHORT_TEXT_TASKS exists in CLASSROOM_LESSONS
+  const validLessonIds = new Set(CLASSROOM_LESSONS.map((les) => les.id));
+  for (const num of EXAM_NUMERIC_TASKS) {
+    if (num.lessonId) {
+      assert.ok(
+        validLessonIds.has(num.lessonId),
+        `Numeric task ${num.id} references unknown lessonId ${num.lessonId}`
+      );
+    }
+  }
+  for (const txt of EXAM_SHORT_TEXT_TASKS) {
+    if (txt.lessonId) {
+      assert.ok(
+        validLessonIds.has(txt.lessonId),
+        `Short-text task ${txt.id} references unknown lessonId ${txt.lessonId}`
+      );
+    }
+  }
+});

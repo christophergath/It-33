@@ -640,8 +640,8 @@ export const STAGE_3_LESSONS: ClassroomLesson[] = [
       },
     ],
     nextAction: {
-      label: { de: 'Im Projekt- & Fachgespräch-Studio trainieren', en: 'Train in Project & Defense Studio' },
-      targetView: 'project-studio',
+      label: { de: 'Im IHK-Prüfungssimulator testen', en: 'Test in IHK Exam Simulator' },
+      targetView: 'game-exam-simulator',
     },
   },
 

@@ -80,7 +80,6 @@ export function TopBar({ sidebarCollapsed, onOpenMobileMenu }: TopBarProps) {
     affirmations: t('navAffirmations'),
     lessons: t('navLessons'),
     'calc-lab': t('navCalcLab'),
-    'project-studio': t('navProjectStudio'),
     datacenter: t('navDatacenter'),
     'game-hub': t('navGameHub'),
     'mistake-vault': t('navMistakeVault'),

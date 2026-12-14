@@ -3,7 +3,6 @@ import {
   Binary,
   BookMarked,
   Calculator,
-  ClipboardCheck,
   Flame,
   HardDrive,
   Layers,
@@ -24,7 +23,7 @@ import {
   StudioSegmentedTabs,
 } from '../components/shared/StudioPrimitives';
 
-type HubFilter = 'all' | 'theory' | 'calc' | 'exam';
+type HubFilter = 'all' | 'theory' | 'calc';
 
 interface ModeRow {
   key: string;
@@ -157,22 +156,9 @@ export function GameHubView() {
       icon: Binary,
     },
     {
-      key: 'exam',
-      id: 'game-exam-simulator',
-      category: 'exam',
-      title: t('modeExamSimulator'),
-      desc:
-        language === 'de'
-          ? 'Realistische AP1-, AP2- oder WiSo-Prüfung auf 100-Punkte-Skala.'
-          : 'Realistic AP1, AP2, or WiSo mock exam on the 100-pt scale.',
-      meta: `IHK · ${t('paceTimed')}`,
-      isCalc: false,
-      icon: ClipboardCheck,
-    },
-    {
       key: 'weekly-boss',
       id: 'game-weekly-boss',
-      category: 'exam',
+      category: 'theory',
       title: language === 'de' ? 'Wochen-Boss: P1-Störung' : 'Weekly Boss: P1 Outage',
       desc:
         language === 'de'
@@ -193,8 +179,8 @@ export function GameHubView() {
         title={t('gameHubTitle')}
         subtitle={
           language === 'de'
-            ? 'Wähle einen Übungsmodus — Theorie, Rechnen und Prüfungssimulation sauber getrennt.'
-            : 'Choose a practice mode — theory, math, and mock exams cleanly organized.'
+            ? 'Wähle einen Übungsmodus — Theorie, Praxis und Rechnen sauber getrennt.'
+            : 'Choose a practice mode — theory, hands-on drills, and math cleanly organized.'
         }
         meta={
           activeTrack !== 'ALL' ? (
@@ -224,18 +210,13 @@ export function GameHubView() {
           { id: 'all', label: language === 'de' ? 'Alle' : 'All', count: modes.length },
           {
             id: 'theory',
-            label: language === 'de' ? 'Theorie' : 'Theory',
+            label: language === 'de' ? 'Theorie & Praxis' : 'Theory & Labs',
             count: modes.filter((m) => m.category === 'theory').length,
           },
           {
             id: 'calc',
             label: language === 'de' ? 'Rechnen' : 'Math',
             count: modes.filter((m) => m.category === 'calc').length,
-          },
-          {
-            id: 'exam',
-            label: language === 'de' ? 'Prüfung' : 'Exam',
-            count: modes.filter((m) => m.category === 'exam').length,
           },
         ]}
       />

@@ -11,7 +11,6 @@ import { createEmptyDailyActivity } from './persistence';
 export const LEARNING_VIEWS = new Set<AppView>([
   'lessons',
   'calc-lab',
-  'project-studio',
   'mistake-vault',
   'cheat-sheets',
   'game-rapid-quiz',

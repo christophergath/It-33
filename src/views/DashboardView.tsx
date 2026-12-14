@@ -3,7 +3,6 @@ import { BookMarked } from 'lucide-react';
 import { ALL_QUESTIONS, CORE_FLASHCARDS } from '../data/allQuestions';
 import { CLI_INCIDENTS } from '../data/cliIncidents';
 import { MICRO_LESSONS } from '../data/microLessons';
-import { FACHGESPRAECH_CARDS } from '../data/projectStudioData';
 import { MODULES } from '../data/modules';
 import {
   computeAllModuleMastery,
@@ -92,9 +91,9 @@ export function DashboardView() {
     () => Object.values(state.completedLessons).filter((entry) => entry.completed).length,
     [state.completedLessons]
   );
-  const confidentOralCount = useMemo(
-    () => Object.values(state.fachgespraechRatings).filter((r) => r === 'solid').length,
-    [state.fachgespraechRatings]
+  const passedExamsCount = useMemo(
+    () => state.examHistory.filter((entry) => entry.passed).length,
+    [state.examHistory]
   );
 
   const radarData = useMemo(
@@ -162,11 +161,11 @@ export function DashboardView() {
         completedLessonsCount={completedLessonsCount}
         totalLessons={MICRO_LESSONS.length}
         totalQuestionsAnswered={state.profile.totalQuestionsAnswered}
-        confidentOralCount={confidentOralCount}
-        totalOralCards={FACHGESPRAECH_CARDS.length}
+        completedExamsCount={state.examHistory.length}
+        passedExamsCount={passedExamsCount}
         lessonsLabel={t('navLessons')}
         gameHubLabel={t('navGameHub')}
-        projectStudioLabel={t('navProjectStudio')}
+        examSimulatorLabel={t('modeExamSimulator')}
         onNavigate={setActiveView}
       />
 

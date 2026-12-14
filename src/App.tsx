@@ -13,7 +13,6 @@ import { PAGE_VARIANTS } from './config/motion';
 const MicroLessonsView = lazy(() => import('./views/MicroLessonsView').then((m) => ({ default: m.MicroLessonsView })));
 const GameHubView = lazy(() => import('./views/GameHubView').then((m) => ({ default: m.GameHubView })));
 const CalcLabView = lazy(() => import('./views/CalcLabView').then((m) => ({ default: m.CalcLabView })));
-const ProjectStudioView = lazy(() => import('./views/ProjectStudioView').then((m) => ({ default: m.ProjectStudioView })));
 const MistakeVaultView = lazy(() => import('./views/MistakeVaultView').then((m) => ({ default: m.MistakeVaultView })));
 const CheatSheetView = lazy(() => import('./views/CheatSheetView').then((m) => ({ default: m.CheatSheetView })));
 const AnalyticsView = lazy(() => import('./views/AnalyticsView').then((m) => ({ default: m.AnalyticsView })));
@@ -78,8 +77,6 @@ function AppShell() {
         return <MicroLessonsView />;
       case 'calc-lab':
         return <CalcLabView />;
-      case 'project-studio':
-        return <ProjectStudioView />;
       case 'game-hub':
         return <GameHubView />;
       case 'mistake-vault':

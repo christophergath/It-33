@@ -46,6 +46,8 @@ export interface GameLaunchConfig {
   hardcore?: boolean;
   lessonId?: string;
   scrollToSection?: string;
+  examPresetId?: import('../types/games').ExamPreset['id'];
+  examTab?: 'exams' | 'calculator' | 'history';
 }
 
 export interface QuestionAttemptInput {

@@ -36,7 +36,6 @@ export type AppView =
   | 'lessons'
   | 'game-hub'
   | 'calc-lab'
-  | 'project-studio'
   | 'datacenter'
   | 'mistake-vault'
   | 'cheat-sheets'

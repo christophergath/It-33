@@ -100,17 +100,23 @@ export interface OsiPortEntry {
   description: LocalizedText;
 }
 
+export type ExamTimingMode = 'official' | 'compact' | 'relaxed';
+
 export interface ExamPreset {
   id: 'quick' | 'ap1' | 'ap2_part1' | 'ap2_part2' | 'ap2_sys' | 'ap2_wiso';
   examPart: ExamPart;
   sectionId?: import('./core').ExamSectionId;
+  shortTitle?: LocalizedText;
   title: LocalizedText;
   subtitle: LocalizedText;
   weightLabel: LocalizedText;
   questionCount: number;
   durationMinutes: number;
+  officialDurationMinutes?: number;
+  compactDurationMinutes?: number;
   modules: ModuleId[];
   embeddedCaseTasks?: number;
+  isOfficialSection?: boolean;
 }
 
 export interface IhkGradeResult {

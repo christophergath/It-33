@@ -514,7 +514,7 @@ export const STAGE_0_LESSONS: ClassroomLesson[] = [
         feedback: { de: 'Richtig! Nur der Abschnittswechsel trennt Kopf- und Fußzeilen sauber voneinander.', en: 'Correct! Section Breaks isolate headers and footers.' },
       },
     ],
-    nextAction: { label: { de: 'Zum 50-%-Projekt-Studio', en: 'Open 50% Project Studio' }, targetView: 'project-studio' },
+    nextAction: { label: { de: 'Im IHK-Prüfungssimulator testen', en: 'Test in IHK Exam Simulator' }, targetView: 'game-exam-simulator' },
   },
 
   // 06: Microsoft Excel Grundlagen & Logik
@@ -800,7 +800,7 @@ export const STAGE_0_LESSONS: ClassroomLesson[] = [
         feedback: { de: 'Genau! Der Folienmaster garantiert ein einheitliches, professionelles Layout.', en: 'Correct! The Slide Master keeps every slide consistent.' },
       },
     ],
-    nextAction: { label: { de: 'Fachgespräch im Projekt-Studio üben', en: 'Practice Oral Defense' }, targetView: 'project-studio' },
+    nextAction: { label: { de: 'Im IHK-Prüfungssimulator testen', en: 'Test in IHK Exam Simulator' }, targetView: 'game-exam-simulator' },
   },
 
   // 09: Windows 11 Grundlagen

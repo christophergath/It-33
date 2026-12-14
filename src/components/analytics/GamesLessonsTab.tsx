@@ -39,12 +39,6 @@ export function GamesLessonsTab({
     ([, s]) => s.maxPoints > 0 && s.bestPoints / s.maxPoints >= 0.5
   ).length;
 
-  const checklistVals = Object.values(state.projectPlan.checklist);
-  const checklistDone = checklistVals.filter(Boolean).length;
-  const fgRatings = Object.values(state.fachgespraechRatings);
-  const fgSolid = fgRatings.filter((r) => r === 'solid').length;
-  const fgReview = fgRatings.filter((r) => r === 'review').length;
-
   const renderTrend = (trend: MinigameOverviewItem['trend']) => {
     if (trend === 'up') {
       return (
@@ -282,81 +276,47 @@ export function GamesLessonsTab({
         </div>
       </section>
 
-      {/* Section 3: Capstone Project, Fachgespräch & Practice Case Studies */}
+      {/* Section 3: Practice Case Studies */}
       <section className="surface-card rounded-2xl p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <ClipboardCheck className="w-4 h-4" style={{ color: 'var(--accent-primary)' }} />
             <h3 className="font-display text-base font-extrabold text-slate-900 dark:text-slate-50">
-              {language === 'de'
-                ? '50-%-Abschlussprojekt, Fachgespräch & Fallstudien'
-                : '50% Capstone Project, Oral Defense & Case Studies'}
+              {language === 'de' ? 'Praxis-Fallstudien' : 'Hands-On Case Studies'}
             </h3>
           </div>
           <button
             type="button"
-            onClick={() => onLaunch('project-studio')}
+            onClick={() => onLaunch('calc-lab')}
             className="text-xs font-semibold inline-flex items-center gap-1 hover:underline cursor-pointer whitespace-nowrap"
             style={{ color: 'var(--accent-primary)' }}
           >
-            <span>{language === 'de' ? 'Projekt-Studio öffnen' : 'Open Project Studio'}</span>
+            <span>{language === 'de' ? 'IT-Mathe öffnen' : 'Open IT Math'}</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-          <div className="surface-inset rounded-2xl p-4 space-y-1.5">
+        <div className="surface-inset rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+          <div>
             <div className="text-slate-500 dark:text-slate-400">
-              {language === 'de' ? 'IHK-Projekt-Checkliste' : 'IHK Project Checklist'}
+              {language === 'de' ? 'Bestandene Fallstudien' : 'Passed Case Studies'}
             </div>
-            <div className="font-mono text-xl font-bold text-slate-900 dark:text-slate-50 tabular-nums">
-              {checklistDone}/{checklistVals.length}
-            </div>
-            <p className="text-[11.5px] text-slate-600 dark:text-slate-400">
-              {state.projectPlan.title
-                ? state.projectPlan.title
-                : language === 'de'
-                  ? 'Projektthema noch im Projekt-Studio festlegen'
-                  : 'Define your project topic inside Project Studio'}
-            </p>
-          </div>
-
-          <div className="surface-inset rounded-2xl p-4 space-y-1.5">
-            <div className="text-slate-500 dark:text-slate-400">
-              {language === 'de' ? 'Fachgespräch-Sicherheit' : 'Oral Defense Confidence'}
-            </div>
-            <div className="font-mono text-xl font-bold text-slate-900 dark:text-slate-50 tabular-nums">
-              {fgSolid}{' '}
-              <span className="text-xs font-normal text-emerald-600 dark:text-emerald-400">
-                {language === 'de' ? 'sicher' : 'solid'}
-              </span>
-            </div>
-            <p className="text-[11.5px] text-slate-600 dark:text-slate-400 font-mono tabular-nums">
-              {fgRatings.length} {language === 'de' ? 'bewertet' : 'rated'} · {fgReview}{' '}
-              {language === 'de' ? 'in Wiederholung' : 'reviewing'}
-            </p>
-          </div>
-
-          <div className="surface-inset rounded-2xl p-4 space-y-1.5">
-            <div className="text-slate-500 dark:text-slate-400">
-              {language === 'de' ? 'Praxis-Fallstudien' : 'Hands-On Case Studies'}
-            </div>
-            <div className="font-mono text-xl font-bold text-slate-900 dark:text-slate-50 tabular-nums">
+            <div className="font-mono text-xl font-bold text-slate-900 dark:text-slate-50 tabular-nums mt-0.5">
               {passedCases}{' '}
               <span className="text-xs font-normal text-slate-500 dark:text-slate-400">
                 {language === 'de' ? 'bestanden' : 'passed'}
               </span>
             </div>
-            <p className="text-[11.5px] text-slate-600 dark:text-slate-400">
-              {caseEntries.length > 0
-                ? language === 'de'
-                  ? `${caseEntries.length} Fallstudie(n) bisher trainiert`
-                  : `${caseEntries.length} case study(s) attempted so far`
-                : language === 'de'
-                  ? 'Im Rechen- & Praxis-Lab warten praxisnahe IHK-Szenarien'
-                  : 'Authentic IHK scenarios await in the Calc & Practice Lab'}
-            </p>
           </div>
+          <p className="text-[11.5px] text-slate-600 dark:text-slate-400">
+            {caseEntries.length > 0
+              ? language === 'de'
+                ? `${caseEntries.length} Fallstudie(n) bisher trainiert`
+                : `${caseEntries.length} case study(s) attempted so far`
+              : language === 'de'
+                ? 'In IT-Mathe warten praxisnahe IHK-Szenarien'
+                : 'Authentic IHK scenarios await in IT Math'}
+          </p>
         </div>
       </section>
     </div>

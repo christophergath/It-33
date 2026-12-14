@@ -161,7 +161,6 @@ export interface ClassroomLesson {
       | 'game-rapid-quiz'
       | 'calc-lab'
       | 'game-incident-terminal'
-      | 'project-studio'
       | 'game-exam-simulator';
   };
 }
