@@ -126,6 +126,14 @@ import { evaluateMathExpression } from './mathEval';
 import { ALL_QUESTIONS, CORE_FLASHCARDS } from '../data/allQuestions';
 import { CLI_INCIDENTS } from '../data/cliIncidents';
 import { CHEAT_SHEETS } from '../data/cheatSheets';
+import {
+  IHK_LEXIKON_ENTRIES,
+  LEXIKON_BY_ID,
+  LEXIKON_ALPHABET,
+  LEXIKON_CATEGORIES,
+  IHK_OLDENBURG_LERNFELDER,
+  filterLexikonEntries,
+} from '../data/ihkLexikon';
 import { computeRackStats, findAvailableRackSlot } from '../config/hardwareCatalog';
 import { THEME_LIST, normalizeThemeId } from '../config/theme';
 import {
@@ -857,10 +865,10 @@ test('IHK Exam Simulator 2.0 partial credit & official AO-2020 5-section pass/fa
   assert.equal(oralRescue.oralSupplementPossible, true);
 });
 
-test('Unterricht Classroom Academy 2.0: 73 bilingual lessons across 4 stages & 12 KMK Lernfelder, all 11 legacy IDs preserved', () => {
-  assert.equal(CLASSROOM_LESSONS.length, 73);
+test('Unterricht Classroom Academy 2.0: 83 bilingual lessons across 4 stages & 12 KMK Lernfelder, all 11 legacy IDs preserved', () => {
+  assert.equal(CLASSROOM_LESSONS.length, 83);
   assert.equal(CLASSROOM_LESSON_COUNT, CLASSROOM_LESSONS.length);
-  assert.equal(MICRO_LESSONS.length, 73);
+  assert.equal(MICRO_LESSONS.length, 83);
   assert.equal(CLASSROOM_STAGES.length, 4);
   assert.equal(CLASSROOM_SUBJECTS.length, 14);
   assert.equal(CLASSROOM_LERNFELDER.length, 12);
@@ -968,9 +976,9 @@ test('Unterricht Classroom Academy 2.0: 73 bilingual lessons across 4 stages & 1
   }
 
   assert.equal(stageCounts.einstieg, 14);
-  assert.equal(stageCounts.ap1, 19);
-  assert.equal(stageCounts.ap2, 29);
-  assert.equal(stageCounts.pruefung, 11);
+  assert.equal(stageCounts.ap1, 22);
+  assert.equal(stageCounts.ap2, 34);
+  assert.equal(stageCounts.pruefung, 13);
 
   const legacyIds = [
     'les_m1_vlsm_ipv6',
@@ -2844,6 +2852,110 @@ test('Bit Runner 3D: 60 IT questions, 4 rotating biomes, 4 power-ups, fair 3-lan
   });
   assert.equal(hydrated.arcade.records['bit-runner']?.highScore, 12450);
   assert.equal(hydrated.arcade.records['bit-runner']?.plays, 5);
+});
+
+test('IHK Oldenburg Formelsammlung (32 sheets), 12 KMK Lernfelder & Mega-Lexikon integrity and filtering', () => {
+  // 1. Cheat sheets expanded to 32 unique sheets
+  assert.ok(CHEAT_SHEETS.length >= 32, `Expected >= 32 cheat sheets, got ${CHEAT_SHEETS.length}`);
+  const sheetIds = new Set(CHEAT_SHEETS.map((s) => s.id));
+  assert.equal(sheetIds.size, CHEAT_SHEETS.length, 'Duplicate cheat sheet IDs detected');
+  for (const sheet of CHEAT_SHEETS) {
+    assert.ok(sheet.columns.length >= 2, `Sheet ${sheet.id} has too few columns`);
+    assert.ok(sheet.rows.length >= 3, `Sheet ${sheet.id} has too few rows`);
+    for (const row of sheet.rows) {
+      assert.equal(row.length, sheet.columns.length, `Column mismatch in cheat sheet ${sheet.id}`);
+    }
+  }
+
+  // 2. All 12 IHK Oldenburg / KMK Lernfelder (LF 1..LF 12) valid & linked to existing cheat sheets
+  assert.equal(IHK_OLDENBURG_LERNFELDER.length, 12);
+  const validLernfeldIds = new Set(IHK_OLDENBURG_LERNFELDER.map((lf) => lf.id));
+  for (const lf of IHK_OLDENBURG_LERNFELDER) {
+    assert.ok(lf.hours >= 40 && lf.hours <= 120, `Unexpected hours on ${lf.id}: ${lf.hours}`);
+    assert.ok(lf.sheetIds.length >= 1, `Lernfeld ${lf.id} has no linked cheat sheets`);
+    for (const sid of lf.sheetIds) {
+      assert.ok(sheetIds.has(sid), `Lernfeld ${lf.id} references missing cheat sheet ${sid}`);
+    }
+  }
+
+  // 3. Mega-Lexikon entries: >= 80 unique entries, complete fields, valid categories/Lernfelder/relatedIds
+  assert.ok(
+    IHK_LEXIKON_ENTRIES.length >= 80,
+    `Expected >= 80 Lexikon entries, got ${IHK_LEXIKON_ENTRIES.length}`
+  );
+  assert.equal(Object.keys(LEXIKON_BY_ID).length, IHK_LEXIKON_ENTRIES.length, 'Duplicate Lexikon entry IDs');
+  assert.ok(LEXIKON_ALPHABET.length >= 27, `Expected full 0-9 + A-Z alphabet, got ${LEXIKON_ALPHABET.length}`);
+
+  const validCategoryIds = new Set(LEXIKON_CATEGORIES.map((c) => c.id));
+  const validLetters = new Set(LEXIKON_ALPHABET);
+  const lfEntryCounts: Record<string, number> = {};
+  for (const lf of IHK_OLDENBURG_LERNFELDER) lfEntryCounts[lf.id] = 0;
+
+  for (const entry of IHK_LEXIKON_ENTRIES) {
+    assert.ok(entry.term.trim().length > 1, `Empty term on ${entry.id}`);
+    assert.ok(validLetters.has(entry.letter), `Invalid letter '${entry.letter}' on ${entry.id}`);
+    assert.ok(validCategoryIds.has(entry.category), `Invalid category '${entry.category}' on ${entry.id}`);
+    assert.ok(entry.shortDef.trim().length >= 25, `Short definition too brief on ${entry.id}`);
+    assert.ok(entry.deepDive.trim().length >= 80, `Deep dive too brief on ${entry.id}`);
+    assert.ok(entry.lernfelder.length >= 1, `No Lernfeld tagged on ${entry.id}`);
+    assert.ok(entry.examParts.length >= 1, `No examPart tagged on ${entry.id}`);
+    for (const lf of entry.lernfelder) {
+      assert.ok(validLernfeldIds.has(lf), `Invalid Lernfeld '${lf}' on ${entry.id}`);
+      lfEntryCounts[lf] += 1;
+    }
+    for (const relId of entry.relatedIds ?? []) {
+      assert.ok(LEXIKON_BY_ID[relId], `Broken relatedId '${relId}' on Lexikon entry '${entry.id}'`);
+    }
+  }
+
+  // Every single Lernfeld LF 1..LF 12 has at least 2 Lexikon entries
+  for (const lf of IHK_OLDENBURG_LERNFELDER) {
+    assert.ok(
+      lfEntryCounts[lf.id] >= 2,
+      `Expected >= 2 Lexikon entries for ${lf.id}, got ${lfEntryCounts[lf.id]}`
+    );
+  }
+
+  // 4. Multi-token search, category, Lernfeld, examPart, letter & bookmark filters
+  const vlsmHits = filterLexikonEntries(IHK_LEXIKON_ENTRIES, {
+    query: 'VLSM CIDR',
+    category: 'all',
+    lernfeld: 'all',
+    examPart: 'all',
+    letter: 'all',
+  });
+  assert.ok(vlsmHits.length >= 1, 'Expected multi-token search "VLSM CIDR" to return hits');
+
+  const lf12Hits = filterLexikonEntries(IHK_LEXIKON_ENTRIES, {
+    query: '',
+    category: 'all',
+    lernfeld: 'LF 12',
+    examPart: 'all',
+    letter: 'all',
+  });
+  assert.ok(lf12Hits.length >= 3, `Expected >= 3 entries for LF 12, got ${lf12Hits.length}`);
+
+  const wisoHits = filterLexikonEntries(IHK_LEXIKON_ENTRIES, {
+    query: '',
+    category: 'bwl_wiso_law',
+    lernfeld: 'all',
+    examPart: 'WiSo',
+    letter: 'all',
+  });
+  assert.ok(wisoHits.length >= 5, `Expected >= 5 WiSo entries, got ${wisoHits.length}`);
+
+  const firstId = IHK_LEXIKON_ENTRIES[0].id;
+  const bookmarkHits = filterLexikonEntries(IHK_LEXIKON_ENTRIES, {
+    query: '',
+    category: 'all',
+    lernfeld: 'all',
+    examPart: 'all',
+    letter: 'all',
+    bookmarkedOnly: true,
+    bookmarkIds: new Set([firstId]),
+  });
+  assert.equal(bookmarkHits.length, 1);
+  assert.equal(bookmarkHits[0].id, firstId);
 });
 
 

@@ -34,10 +34,12 @@ interface ExamToolDockProps {
 
 const FORMULA_SHEET_IDS = new Set([
   'cs_formulas',
+  'cs_formulas_extended',
   'cs_binary_powers_units',
-  'cs_subnetting',
-  'cs_raid_matrix',
-  'cs_osi_ports',
+  'cs_cidr',
+  'cs_raid',
+  'cs_osi',
+  'cs_ports',
 ]);
 
 export function ExamToolDock({

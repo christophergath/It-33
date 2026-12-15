@@ -15,6 +15,8 @@ import { EXPANSION_FISI_LESSONS } from './classroom/expansionLessons';
 import { WEB_OS_MASTERY_LESSONS } from './classroom/webOsMasteryLessons';
 import { IHK_EXPANSION_LESSONS_A } from './classroom/ihkExpansionPartA';
 import { IHK_EXPANSION_LESSONS_B } from './classroom/ihkExpansionPartB';
+import { IHK_OLDENBURG_LESSONS_A } from './classroom/ihkOldenburgLessonsPartA';
+import { IHK_OLDENBURG_LESSONS_B } from './classroom/ihkOldenburgLessonsPartB';
 import { enrichClassroomLesson } from './classroom/lessonDeepening';
 
 export interface ClassroomStageMeta {
@@ -55,8 +57,8 @@ export const CLASSROOM_STAGES: ClassroomStageMeta[] = [
     badge: { de: 'Stufe 1', en: 'Stage 1' },
     title: { de: 'IHK AP1 · Einrichtung IT-Arbeitsplatz', en: 'IHK AP1 · IT Workplace Setup' },
     subtitle: {
-      de: 'OSI, IPv4/DHCP/DNS, USB-C/Drucker, Schutzbedarf/BCM, Git & Testing, Terminal, PowerShell, Python, BWL & DSGVO',
-      en: 'OSI, IPv4/DHCP/DNS, USB-C/printers, risk/BCM, Git & testing, terminal, PowerShell, Python, business & GDPR',
+      de: 'OSI, IPv4/DHCP/DNS, Green IT/PUE/DIN 66399, ERP/GoBD/BPMN, KI & EU AI Act, Schutzbedarf, Git, PowerShell, Python & DSGVO',
+      en: 'OSI, IPv4/DHCP/DNS, Green IT/PUE/DIN 66399, ERP/GoBD/BPMN, AI & EU AI Act, risk, Git, PowerShell, Python & GDPR',
     },
     levelHint: { de: '20 % Abschlussnote', en: '20% final grade' },
   },
@@ -65,8 +67,8 @@ export const CLASSROOM_STAGES: ClassroomStageMeta[] = [
     badge: { de: 'Stufe 2', en: 'Stage 2' },
     title: { de: 'IHK AP2 · FISI-Kernsysteme', en: 'IHK AP2 · Core FISI Systems' },
     subtitle: {
-      de: 'CIDR/VLSM, IPv6, OSPF/BGP/VRRP, Reverse Proxy/LB, IAM/MFA/802.1X, SIEM/IDS, ZFS/Immutable Backups, AD, Linux & SQL',
-      en: 'CIDR/VLSM, IPv6, OSPF/BGP/VRRP, Reverse Proxy/LB, IAM/MFA/802.1X, SIEM/IDS, ZFS/Immutable backups, AD, Linux & SQL',
+      de: 'CIDR/VLSM, IPv6, CPS/IoT/MQTT, SNMPv3/Monitoring, NoSQL/CAP, DevOps/CI-CD, ISO 27001/NIS-2, IAM/802.1X, AD, Linux & SQL',
+      en: 'CIDR/VLSM, IPv6, CPS/IoT/MQTT, SNMPv3/monitoring, NoSQL/CAP, DevOps/CI-CD, ISO 27001/NIS2, IAM/802.1X, AD, Linux & SQL',
     },
     levelHint: { de: '30 % Abschlussnote', en: '30% final grade' },
   },
@@ -75,8 +77,8 @@ export const CLASSROOM_STAGES: ClassroomStageMeta[] = [
     badge: { de: 'Stufe 3', en: 'Stage 3' },
     title: { de: 'Prüfung, WiSo, 50-%-Projekt & Psychologie', en: 'Exams, WiSo, 50% Project & Psychology' },
     subtitle: {
-      de: 'CPM-Netzplan, ITIL/SLA, Marktwirtschaft/Kaufvertrag/Mahnverfahren, Lizenzen, ROI/TCO, Arbeitsrecht & Anti-Blackout',
-      en: 'CPM network, ITIL/SLA, market economy/contracts/dunning, licenses, ROI/TCO, labor law & exam calm',
+      de: 'CPM-Netzplan, QM/ISO 9001/FMEA, AO 2020 & ZPA-Operatoren, ITIL/SLA, Marktwirtschaft/Kaufvertrag, Lizenzen, ROI/TCO & Anti-Blackout',
+      en: 'CPM network, QM/ISO 9001/FMEA, AO 2020 & ZPA verbs, ITIL/SLA, market economy/contracts, licenses, ROI/TCO & exam calm',
     },
     levelHint: { de: '50 % Projekt + WiSo', en: '50% Project + WiSo' },
   },
@@ -245,6 +247,8 @@ export const CLASSROOM_LESSONS: ClassroomLesson[] = [
   ...WEB_OS_MASTERY_LESSONS,
   ...IHK_EXPANSION_LESSONS_A,
   ...IHK_EXPANSION_LESSONS_B,
+  ...IHK_OLDENBURG_LESSONS_A,
+  ...IHK_OLDENBURG_LESSONS_B,
 ]
   .map(enrichClassroomLesson)
   .sort((a, b) => a.order - b.order)
