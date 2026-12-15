@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { BookMarked } from 'lucide-react';
 import { ALL_QUESTIONS, CORE_FLASHCARDS } from '../data/allQuestions';
 import { CLI_INCIDENTS } from '../data/cliIncidents';
-import { MICRO_LESSONS } from '../data/microLessons';
+import { CLASSROOM_LESSON_COUNT } from '../data/classroomMeta';
 import { MODULES } from '../data/modules';
 import {
   computeAllModuleMastery,
@@ -159,7 +159,7 @@ export function DashboardView() {
       <RoadmapStrip
         language={language}
         completedLessonsCount={completedLessonsCount}
-        totalLessons={MICRO_LESSONS.length}
+        totalLessons={CLASSROOM_LESSON_COUNT}
         totalQuestionsAnswered={state.profile.totalQuestionsAnswered}
         completedExamsCount={state.examHistory.length}
         passedExamsCount={passedExamsCount}

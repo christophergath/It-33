@@ -64,6 +64,7 @@ import {
   VLSM_SCENARIOS,
 } from '../data/caseStudies';
 import { MICRO_LESSONS } from '../data/microLessons';
+import { CLASSROOM_LESSON_COUNT } from '../data/classroomMeta';
 import {
   CLASSROOM_LERNFELDER,
   CLASSROOM_LERNFELD_MAP,
@@ -812,6 +813,7 @@ test('IHK Exam Simulator 2.0 partial credit & official AO-2020 5-section pass/fa
 
 test('Unterricht Classroom Academy 2.0: 73 bilingual lessons across 4 stages & 12 KMK Lernfelder, all 11 legacy IDs preserved', () => {
   assert.equal(CLASSROOM_LESSONS.length, 73);
+  assert.equal(CLASSROOM_LESSON_COUNT, CLASSROOM_LESSONS.length);
   assert.equal(MICRO_LESSONS.length, 73);
   assert.equal(CLASSROOM_STAGES.length, 4);
   assert.equal(CLASSROOM_SUBJECTS.length, 14);

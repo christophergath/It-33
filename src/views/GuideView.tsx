@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import type { AppView, ArcadeGameId } from '../types/core';
 import { ARCADE_GAMES } from '../engine/arcadeCatalog';
-import { CLASSROOM_LESSONS } from '../data/classroomLessons';
+import { CLASSROOM_LESSON_COUNT } from '../data/classroomMeta';
 import { audioEngine } from '../engine/audioEngine';
 import { useGameStore } from '../store/useGameStore';
 import { useTranslation } from '../i18n/useTranslation';
@@ -186,8 +186,8 @@ export function GuideView() {
           en: 'Left sidebar under Training → Classroom (opens on All, filterable by stage & LF1–LF12a)',
         },
         headline: {
-          de: `${CLASSROOM_LESSONS.length} Lektionen — erst kinderleicht, dann richtig tief`,
-          en: `${CLASSROOM_LESSONS.length} Lessons — Super Simple First, Deep Tech Second`,
+          de: `${CLASSROOM_LESSON_COUNT} Lektionen — erst kinderleicht, dann richtig tief`,
+          en: `${CLASSROOM_LESSON_COUNT} Lessons — Super Simple First, Deep Tech Second`,
         },
         funnyIntro: {
           de: 'Kein trockenes Fachchinesisch zum Einschlafen! Jede Lektion erklärt dir das Thema erst so einfach, dass selbst ein 8-Jähriger nickt — und geht danach tief ins echte IHK-Fachwissen.',
