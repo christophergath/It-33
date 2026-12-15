@@ -180,8 +180,8 @@ export const TRANSLATIONS = {
     diffHard: 'Experte (/8–/30)',
 
     // Mode 3: OSI & Port Matcher
-    modeOsiPort: 'OSI & Port Matcher',
-    modeOsiPortDesc: 'Ordne Protokolle exakt ihrem TCP/UDP-Port und der OSI-Schicht zu',
+    modeOsiPort: 'OSI & Ports Studio',
+    modeOsiPortDesc: '46 IHK-Protokolle, alle 7 OSI-Schichten, 4 Trainingsmodi, OSI-Turm & Port-Explorer',
     selectProtocol: '1. Protokoll',
     selectPort: '2. Port / Transport',
     selectOsi: '3. OSI-Schicht',
@@ -526,8 +526,8 @@ export const TRANSLATIONS = {
     diffHard: 'Expert (/8–/30)',
 
     // Mode 3: OSI & Port Matcher
-    modeOsiPort: 'OSI & Port Matcher',
-    modeOsiPortDesc: 'Match network protocols to their exact TCP/UDP port and OSI layer',
+    modeOsiPort: 'OSI & Ports Studio',
+    modeOsiPortDesc: '46 IHK protocols, all 7 OSI layers, 4 relaxed training modes, OSI tower & port explorer',
     selectProtocol: '1. Protocol',
     selectPort: '2. Port / Transport',
     selectOsi: '3. OSI Layer',

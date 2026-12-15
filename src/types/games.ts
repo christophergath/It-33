@@ -91,13 +91,67 @@ export interface CliIncident {
   explanation: LocalizedText;
 }
 
+export type OsiTransportType = 'TCP' | 'UDP' | 'TCP/UDP' | 'NONE';
+
+export type OsiEntryCategory =
+  | 'web-transfer'
+  | 'mail-directory'
+  | 'network-services'
+  | 'remote-vpn-db'
+  | 'infra-layers';
+
+export type OsiSecurityKind = 'encrypted' | 'cleartext' | 'infrastructure';
+
+export type OsiFocusFilter =
+  | 'all'
+  | 'ihk-core'
+  | 'security-pairs'
+  | 'infra-l1-l4'
+  | 'ports-only';
+
+export type OsiTrainingMode = 'matrix' | 'profile' | 'tower' | 'quick';
+
+export interface OsiLayerProfile {
+  layer: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  shortCode: string; // e.g. 'L7'
+  name: LocalizedText;
+  englishTechName: string;
+  pdu: LocalizedText;
+  addressing: LocalizedText;
+  devices: LocalizedText[];
+  summary: LocalizedText;
+  simpleAnalogy: LocalizedText;
+  encapsulationTag: LocalizedText;
+  mnemonicWord: LocalizedText;
+  ihkFocus: LocalizedText;
+}
+
 export interface OsiPortEntry {
   id: string;
   protocol: string;
-  port: string; // e.g., "443 (TCP)" or "53 (UDP/TCP)" or "N/A (L3)"
-  osiLayer: number; // 1-7
+  fullName: LocalizedText;
+  port: string; // legacy display string, e.g., "443 (TCP)" or "Kein Port (L3)"
+  portNumber: string; // clean port only, e.g., "443", "20 / 21", "Kein Port"
+  transport: OsiTransportType;
+  osiLayer: 1 | 2 | 3 | 4 | 5 | 6 | 7;
   osiLabel: LocalizedText;
+  category: OsiEntryCategory;
+  security: OsiSecurityKind;
+  ihkCore: boolean;
+  pairedProtocolId?: string;
   description: LocalizedText;
+  ihkTip: LocalizedText;
+}
+
+export type OsiTowerCardKind = 'protocol' | 'device' | 'pdu' | 'addressing';
+
+export interface OsiTowerItem {
+  id: string;
+  kind: OsiTowerCardKind;
+  label: LocalizedText;
+  subtitle: LocalizedText;
+  osiLayer: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  explanation: LocalizedText;
 }
 
 export type ExamTimingMode = 'official' | 'compact' | 'relaxed';

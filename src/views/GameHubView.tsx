@@ -95,9 +95,9 @@ export function GameHubView() {
       title: t('modeOsiPort'),
       desc:
         language === 'de'
-          ? 'Protokolle dem passenden Port und OSI-Layer zuordnen.'
-          : 'Match protocols to their port and OSI layer.',
-      meta: `L1–L7 · ${t('paceRelaxed')}`,
+          ? '46 IHK-Protokolle, L1–L7 Turm, Port-Explorer & 4 abwechslungsreiche Modi.'
+          : '46 IHK protocols, L1–L7 tower, port explorer & 4 varied relaxed modes.',
+      meta: `46 Ports · L1–L7 · ${t('paceRelaxed')}`,
       isCalc: false,
       icon: Layers,
     },

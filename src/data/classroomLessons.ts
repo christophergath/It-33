@@ -13,6 +13,8 @@ import { STAGE_3_LESSONS } from './classroom/stage3Lessons';
 import { LESSON_DNS_EMAIL_SECURITY } from './classroom/dnsEmailLesson';
 import { EXPANSION_FISI_LESSONS } from './classroom/expansionLessons';
 import { WEB_OS_MASTERY_LESSONS } from './classroom/webOsMasteryLessons';
+import { IHK_EXPANSION_LESSONS_A } from './classroom/ihkExpansionPartA';
+import { IHK_EXPANSION_LESSONS_B } from './classroom/ihkExpansionPartB';
 import { enrichClassroomLesson } from './classroom/lessonDeepening';
 
 export interface ClassroomStageMeta {
@@ -43,8 +45,8 @@ export const CLASSROOM_STAGES: ClassroomStageMeta[] = [
     badge: { de: 'Stufe 0', en: 'Stage 0' },
     title: { de: 'Einstieg & Vorkurs', en: 'Foundations & Bridge' },
     subtitle: {
-      de: 'Elektrotechnik, IT-Mathe, Office, Windows 11 Admin & Shortcuts, HTML5/CSS3 & Hardware — ab 10. Klasse erklärt',
-      en: 'Electrical basics, IT math, Office, Windows 11 admin & shortcuts, HTML5/CSS3 & hardware — from grade 10',
+      de: 'Elektrotechnik, IT-Mathe, Topologien/CSMA, Office, Windows 11 Admin & Shortcuts, HTML5/CSS3 & Hardware — ab 10. Klasse erklärt',
+      en: 'Electrical basics, IT math, topologies/CSMA, Office, Windows 11 admin & shortcuts, HTML5/CSS3 & hardware — from grade 10',
     },
     levelHint: { de: 'Ohne Vorkenntnisse', en: 'No prerequisites' },
   },
@@ -53,8 +55,8 @@ export const CLASSROOM_STAGES: ClassroomStageMeta[] = [
     badge: { de: 'Stufe 1', en: 'Stage 1' },
     title: { de: 'IHK AP1 · Einrichtung IT-Arbeitsplatz', en: 'IHK AP1 · IT Workplace Setup' },
     subtitle: {
-      de: 'OSI, IPv4/DHCP/DNS, Windows- & Linux-Terminal, PowerShell, JavaScript, Algorithmen, UML, Python, BWL & DSGVO',
-      en: 'OSI, IPv4/DHCP/DNS, Windows & Linux terminal, PowerShell, JavaScript, algorithms, UML, Python, business & GDPR',
+      de: 'OSI, IPv4/DHCP/DNS, USB-C/Drucker, Schutzbedarf/BCM, Git & Testing, Terminal, PowerShell, Python, BWL & DSGVO',
+      en: 'OSI, IPv4/DHCP/DNS, USB-C/printers, risk/BCM, Git & testing, terminal, PowerShell, Python, business & GDPR',
     },
     levelHint: { de: '20 % Abschlussnote', en: '20% final grade' },
   },
@@ -63,8 +65,8 @@ export const CLASSROOM_STAGES: ClassroomStageMeta[] = [
     badge: { de: 'Stufe 2', en: 'Stage 2' },
     title: { de: 'IHK AP2 · FISI-Kernsysteme', en: 'IHK AP2 · Core FISI Systems' },
     subtitle: {
-      de: 'CIDR/VLSM, IPv6, Routing/VLAN, Wireshark, AD/Linux, SAN/USV, Security, SQL-Mastery, PHP & Java OOP',
-      en: 'CIDR/VLSM, IPv6, routing/VLAN, Wireshark, AD/Linux, SAN/UPS, security, SQL mastery, PHP & Java OOP',
+      de: 'CIDR/VLSM, IPv6, OSPF/BGP/VRRP, Reverse Proxy/LB, IAM/MFA/802.1X, SIEM/IDS, ZFS/Immutable Backups, AD, Linux & SQL',
+      en: 'CIDR/VLSM, IPv6, OSPF/BGP/VRRP, Reverse Proxy/LB, IAM/MFA/802.1X, SIEM/IDS, ZFS/Immutable backups, AD, Linux & SQL',
     },
     levelHint: { de: '30 % Abschlussnote', en: '30% final grade' },
   },
@@ -73,8 +75,8 @@ export const CLASSROOM_STAGES: ClassroomStageMeta[] = [
     badge: { de: 'Stufe 3', en: 'Stage 3' },
     title: { de: 'Prüfung, WiSo, 50-%-Projekt & Psychologie', en: 'Exams, WiSo, 50% Project & Psychology' },
     subtitle: {
-      de: 'CPM-Netzplan, ITIL/SLA, Lizenzen & IT-Recht, ROI/TCO, Arbeitsrecht, Projekt, Rhetorik & Anti-Blackout',
-      en: 'CPM network, ITIL/SLA, licenses & IT law, ROI/TCO, labor law, capstone, rhetoric & exam calm',
+      de: 'CPM-Netzplan, ITIL/SLA, Marktwirtschaft/Kaufvertrag/Mahnverfahren, Lizenzen, ROI/TCO, Arbeitsrecht & Anti-Blackout',
+      en: 'CPM network, ITIL/SLA, market economy/contracts/dunning, licenses, ROI/TCO, labor law & exam calm',
     },
     levelHint: { de: '50 % Projekt + WiSo', en: '50% Project + WiSo' },
   },
@@ -241,6 +243,8 @@ export const CLASSROOM_LESSONS: ClassroomLesson[] = [
   ...STAGE_3_LESSONS,
   ...EXPANSION_FISI_LESSONS,
   ...WEB_OS_MASTERY_LESSONS,
+  ...IHK_EXPANSION_LESSONS_A,
+  ...IHK_EXPANSION_LESSONS_B,
 ]
   .map(enrichClassroomLesson)
   .sort((a, b) => a.order - b.order)

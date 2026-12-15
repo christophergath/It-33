@@ -220,6 +220,16 @@ import {
   stepSelectedBitIndex,
   toggleBitAt,
 } from './arcadeGameData';
+import { OSI_LAYERS, OSI_PORT_MATRIX, OSI_TOWER_EXTRA_ITEMS } from '../data/osiPortMatrix';
+import {
+  filterOsiEntries,
+  generateMatrixRound,
+  generateProfileDetectiveDeck,
+  generateQuickCheckDeck,
+  generateTowerSorterDeck,
+  searchPortExplorer,
+  type MatrixVariantId,
+} from './osiPortEngine';
 
 test('SM-2 v2 engine differentiates Hard/Good/Easy, requeues on lapse, and detects Leech cards', () => {
   const baseDate = new Date('2026-12-10T12:00:00Z');
@@ -800,9 +810,9 @@ test('IHK Exam Simulator 2.0 partial credit & official AO-2020 5-section pass/fa
   assert.equal(oralRescue.oralSupplementPossible, true);
 });
 
-test('Unterricht Classroom Academy 2.0: 63 bilingual lessons across 4 stages & 12 KMK Lernfelder, all 11 legacy IDs preserved', () => {
-  assert.equal(CLASSROOM_LESSONS.length, 63);
-  assert.equal(MICRO_LESSONS.length, 63);
+test('Unterricht Classroom Academy 2.0: 73 bilingual lessons across 4 stages & 12 KMK Lernfelder, all 11 legacy IDs preserved', () => {
+  assert.equal(CLASSROOM_LESSONS.length, 73);
+  assert.equal(MICRO_LESSONS.length, 73);
   assert.equal(CLASSROOM_STAGES.length, 4);
   assert.equal(CLASSROOM_SUBJECTS.length, 14);
   assert.equal(CLASSROOM_LERNFELDER.length, 12);
@@ -852,6 +862,17 @@ test('Unterricht Classroom Academy 2.0: 63 bilingual lessons across 4 stages & 1
       les.readingSections.some((s) => Boolean(s.comparisonTable && s.comparisonTable.rows.length >= 2)),
       `Expected structured comparisonTable on ${les.id}`
     );
+    for (const sec of les.readingSections) {
+      if (sec.comparisonTable) {
+        for (const row of sec.comparisonTable.rows) {
+          assert.equal(
+            row.length,
+            sec.comparisonTable.headers.length,
+            `Table column mismatch in ${les.id}`
+          );
+        }
+      }
+    }
     const readingWordsDe = les.readingSections
       .map((s) =>
         [
@@ -898,10 +919,10 @@ test('Unterricht Classroom Academy 2.0: 63 bilingual lessons across 4 stages & 1
     assert.ok(lfCounts[lf.id] >= 1, `Lernfeld ${lf.code} has 0 lessons`);
   }
 
-  assert.equal(stageCounts.einstieg, 13);
-  assert.equal(stageCounts.ap1, 16);
-  assert.equal(stageCounts.ap2, 24);
-  assert.equal(stageCounts.pruefung, 10);
+  assert.equal(stageCounts.einstieg, 14);
+  assert.equal(stageCounts.ap1, 19);
+  assert.equal(stageCounts.ap2, 29);
+  assert.equal(stageCounts.pruefung, 11);
 
   const legacyIds = [
     'les_m1_vlsm_ipv6',
@@ -2233,3 +2254,102 @@ test('IHK Exam Simulator 3.0: exact 100-point multi-format blueprints, German ma
     }
   }
 });
+
+test('OSI & Ports Studio: 7 full OSI layers, 40+ IHK entries, 4 randomized training modes & Port Explorer', () => {
+  // 1. All 7 OSI layers present and richly populated
+  assert.equal(OSI_LAYERS.length, 7);
+  const layerNums = OSI_LAYERS.map((l) => l.layer).sort((a, b) => a - b);
+  assert.deepEqual(layerNums, [1, 2, 3, 4, 5, 6, 7]);
+  for (const layer of OSI_LAYERS) {
+    assert.ok(layer.pdu.de.length > 0 && layer.pdu.en.length > 0);
+    assert.ok(layer.devices.length >= 2);
+    assert.ok(layer.simpleAnalogy.de.length > 10);
+  }
+
+  // 2. 40+ unique protocol entries spanning all 7 OSI layers with valid security pairs
+  assert.ok(OSI_PORT_MATRIX.length >= 40, `Expected >=40 OSI entries, got ${OSI_PORT_MATRIX.length}`);
+  assert.ok(OSI_TOWER_EXTRA_ITEMS.length >= 15);
+  const entryMap = new Map(OSI_PORT_MATRIX.map((e) => [e.id, e]));
+  assert.equal(entryMap.size, OSI_PORT_MATRIX.length, 'Duplicate IDs in OSI_PORT_MATRIX');
+
+  for (let lNum = 1; lNum <= 7; lNum++) {
+    const countOnLayer = OSI_PORT_MATRIX.filter((e) => e.osiLayer === lNum).length;
+    assert.ok(countOnLayer >= 2, `Expected >=2 entries on OSI Layer ${lNum}, got ${countOnLayer}`);
+  }
+  for (const e of OSI_PORT_MATRIX) {
+    if (e.pairedProtocolId) {
+      assert.ok(
+        entryMap.has(e.pairedProtocolId),
+        `Entry ${e.id} references missing pairedProtocolId ${e.pairedProtocolId}`
+      );
+    }
+  }
+
+  // 3. Deterministic seeded RNG for mode generators
+  let seed = 42;
+  const rng = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+
+  // Mode 1: All 5 matrix variants produce 5 valid, unambiguous items
+  const variants: MatrixVariantId[] = [
+    'proto-port-transport',
+    'port-proto-purpose',
+    'proto-osi-pdu',
+    'insecure-to-secure',
+    'proto-port-osi',
+  ];
+  for (const v of variants) {
+    const round = generateMatrixRound(OSI_PORT_MATRIX, 'all', v, rng);
+    assert.equal(round.variant, v);
+    assert.equal(round.items.length, 5, `Variant ${v} should produce 5 items`);
+    const col2Keys = new Set(round.col2Options.map((o) => o.key));
+    const col3Keys = new Set(round.col3Options.map((o) => o.key));
+    for (const item of round.items) {
+      assert.ok(col2Keys.has(item.col2Key), `Missing col2Key ${item.col2Key} in ${v}`);
+      assert.ok(col3Keys.has(item.col3Key), `Missing col3Key ${item.col3Key} in ${v}`);
+    }
+  }
+
+  // Mode 2: Detective profile deck slots have valid unique options & exact correctKey
+  const detDeck = generateProfileDetectiveDeck(OSI_PORT_MATRIX, 'all', 6, rng);
+  assert.equal(detDeck.length, 6);
+  for (const card of detDeck) {
+    assert.ok(card.revealedClues.length >= 2);
+    assert.equal(card.slots.length, 3);
+    for (const slot of card.slots) {
+      const keys = slot.options.map((o) => o.key);
+      assert.equal(new Set(keys).size, keys.length, `Duplicate option keys in detective slot ${slot.kind}`);
+      assert.ok(keys.includes(slot.correctKey), `Missing correctKey in detective slot ${slot.kind}`);
+    }
+  }
+
+  // Mode 3: OSI Tower Sorter spans multiple layers and item kinds
+  const towerDeck = generateTowerSorterDeck(OSI_PORT_MATRIX, 'all', 10, rng);
+  assert.equal(towerDeck.length, 10);
+  const distinctLayers = new Set(towerDeck.map((c) => c.osiLayer));
+  assert.ok(distinctLayers.size >= 5, `Expected tower deck to span >=5 OSI layers, got ${distinctLayers.size}`);
+
+  // Mode 4: Relaxed Quick Check deck produces 10 diverse valid cards
+  const qcDeck = generateQuickCheckDeck(OSI_PORT_MATRIX, 'all', 10, rng);
+  assert.equal(qcDeck.length, 10);
+  for (const card of qcDeck) {
+    const keys = card.options.map((o) => o.key);
+    assert.equal(new Set(keys).size, keys.length, `Duplicate options in quick check ${card.id}`);
+    assert.ok(keys.includes(card.correctKey), `Missing correctKey in quick check ${card.id}`);
+  }
+
+  // Focus filters & Port Explorer search
+  assert.ok(filterOsiEntries(OSI_PORT_MATRIX, 'ihk-core').length >= 20);
+  assert.ok(filterOsiEntries(OSI_PORT_MATRIX, 'security-pairs').length >= 14);
+  assert.ok(filterOsiEntries(OSI_PORT_MATRIX, 'infra-l1-l4').every((e) => e.osiLayer <= 4));
+
+  const dnsHits = searchPortExplorer(
+    OSI_PORT_MATRIX,
+    { query: '53', layer: 7, transport: 'TCP/UDP', security: 'all' },
+    'de'
+  );
+  assert.ok(dnsHits.some((e) => e.id === 'osi_dns'));
+});
+

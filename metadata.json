@@ -1,5 +1,5 @@
 {
-  "name": "SysAdmin Command — FISI Learning Suite",
+  "name": "Lernzentrale IT-33",
   "description": "Gamified IHK AP1 & AP2 learning platform for Fachinformatiker für Systemintegration with 8 interactive training modes, spaced repetition, procedural subnetting & RAID drills, and a 24U datacenter progression system.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
