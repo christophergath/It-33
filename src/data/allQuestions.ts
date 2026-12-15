@@ -11,6 +11,8 @@ import { QUESTIONS_AO2020_EXPANSION } from './questions_ao2020_expansion';
 import { QUESTIONS_FISI_PRO_EXPANSION } from './questions_fisi_pro_expansion';
 import { QUESTIONS_WEB_OS_EXPANSION } from './questions_web_os_expansion';
 import { QUESTIONS_IHK_MASTERY_50 } from './questions_ihk_mastery_50';
+import { QUESTIONS_IHK_OLDENBURG_WISO_AP1 } from './questions_ihk_oldenburg_wiso_ap1';
+import { QUESTIONS_IHK_OLDENBURG_AP2 } from './questions_ihk_oldenburg_ap2';
 import { FLASHCARDS_NETWORK_DECKS } from './flashcards_network_decks';
 import { FLASHCARDS_SYSTEM_DECKS } from './flashcards_system_decks';
 
@@ -27,6 +29,8 @@ export const ALL_QUESTIONS: Question[] = [
   ...QUESTIONS_FISI_PRO_EXPANSION,
   ...QUESTIONS_WEB_OS_EXPANSION,
   ...QUESTIONS_IHK_MASTERY_50,
+  ...QUESTIONS_IHK_OLDENBURG_WISO_AP1,
+  ...QUESTIONS_IHK_OLDENBURG_AP2,
 ];
 
 export function getQuestionsByModule(moduleId: ModuleId): Question[] {

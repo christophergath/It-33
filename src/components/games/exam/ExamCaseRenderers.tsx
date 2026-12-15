@@ -20,6 +20,7 @@ import {
   type FirewallProto,
   type FirewallRule,
   type FirewallZone,
+  type NutzwertUserInput,
   type SqlExecutionResult,
   type VlsmUserRow,
 } from '../../../engine/caseStudyEngines';
@@ -28,6 +29,7 @@ import type { LocalizedText } from '../../../types/core';
 import type {
   ExamCpmCaseTask,
   ExamFirewallCaseTask,
+  ExamNutzwertCaseTask,
   ExamSqlCaseTask,
   ExamVlsmCaseTask,
 } from '../../../types/examSimulator';
@@ -710,6 +712,241 @@ export function FirewallExamRenderer({
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/* ============================================================================
+ * 5. NUTZWERTANALYSE / ANGEBOTSVERGLEICH CASE RENDERER (IHK AP1 CLASSIC)
+ * ============================================================================ */
+
+export function NutzwertExamRenderer({
+  task,
+  input,
+  language,
+  localize,
+  onChange,
+}: {
+  task: ExamNutzwertCaseTask;
+  input: NutzwertUserInput;
+  language: 'de' | 'en';
+  localize: (t: LocalizedText) => string;
+  onChange: (nextInput: NutzwertUserInput) => void;
+}) {
+  const weightSum = useMemo(
+    () => task.scenario.criteria.reduce((sum, c) => sum + c.weightPercent, 0),
+    [task.scenario.criteria]
+  );
+
+  const updateRowCell = (criterionId: string, field: 'weightedA' | 'weightedB', value: string) => {
+    const cur = input.rows[criterionId] ?? { weightedA: '', weightedB: '' };
+    onChange({
+      ...input,
+      rows: {
+        ...input.rows,
+        [criterionId]: { ...cur, [field]: value },
+      },
+    });
+  };
+
+  const selectWinner = (winner: 'A' | 'B') => {
+    audioEngine.playClick();
+    onChange({ ...input, selectedWinner: winner });
+  };
+
+  const cellInputCls =
+    'w-20 sm:w-24 px-2.5 py-2 rounded-lg bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-white/[0.12] font-mono text-xs font-semibold text-slate-900 dark:text-slate-100 text-right tabular-nums focus:outline-none focus:border-[color:var(--accent-primary)]';
+
+  return (
+    <div className="space-y-5">
+      {/* Scenario Briefing & Formula */}
+      <div className="surface-inset rounded-xl p-4 border border-slate-200/80 dark:border-white/[0.08] space-y-2">
+        <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+          {localize(task.scenario.briefing)}
+        </p>
+        <div className="font-mono text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+          {language === 'de'
+            ? `Formel: Teilnutzwert = Gewicht (%) × Punkte ÷ 100 · Bewertungsskala: 1–10 Punkte · Gewichtungssumme: ${weightSum} %`
+            : `Formula: Weighted Score = Weight (%) × Points ÷ 100 · Scale: 1–10 points · Weight Sum: ${weightSum}%`}
+        </div>
+      </div>
+
+      {/* Vendor Comparison Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="surface-inset rounded-xl p-3.5 border border-slate-200/80 dark:border-white/[0.08] space-y-0.5">
+          <div className="font-mono text-[11px] font-bold" style={{ color: 'var(--accent-primary)' }}>
+            {language === 'de' ? 'Angebot A' : 'Vendor A'}
+          </div>
+          <div className="text-sm font-bold text-slate-900 dark:text-slate-100">
+            {task.scenario.vendorA}
+          </div>
+          <div className="text-xs text-slate-600 dark:text-slate-400">
+            {localize(task.scenario.vendorASubtitle)}
+          </div>
+        </div>
+        <div className="surface-inset rounded-xl p-3.5 border border-slate-200/80 dark:border-white/[0.08] space-y-0.5">
+          <div className="font-mono text-[11px] font-bold text-slate-500 dark:text-slate-400">
+            {language === 'de' ? 'Angebot B' : 'Vendor B'}
+          </div>
+          <div className="text-sm font-bold text-slate-900 dark:text-slate-100">
+            {task.scenario.vendorB}
+          </div>
+          <div className="text-xs text-slate-600 dark:text-slate-400">
+            {localize(task.scenario.vendorBSubtitle)}
+          </div>
+        </div>
+      </div>
+
+      {/* Scoring Matrix Table */}
+      <div className="overflow-x-auto rounded-xl border border-slate-200/80 dark:border-white/[0.08]">
+        <table className="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr className="surface-inset border-b border-slate-200/80 dark:border-white/[0.08] font-mono text-[11px] text-slate-600 dark:text-slate-400">
+              <th className="py-2.5 px-3 font-semibold">
+                {language === 'de' ? 'Bewertungskriterium' : 'Criterion'}
+              </th>
+              <th className="py-2.5 px-2.5 font-semibold text-right">
+                {language === 'de' ? 'Gewicht' : 'Weight'}
+              </th>
+              <th className="py-2.5 px-2.5 font-semibold text-right">
+                {language === 'de' ? 'Pkt. A' : 'Pts A'}
+              </th>
+              <th className="py-2.5 px-2.5 font-semibold text-right">
+                {language === 'de' ? 'Teilnutzwert A' : 'Weighted A'}
+              </th>
+              <th className="py-2.5 px-2.5 font-semibold text-right">
+                {language === 'de' ? 'Pkt. B' : 'Pts B'}
+              </th>
+              <th className="py-2.5 px-2.5 font-semibold text-right">
+                {language === 'de' ? 'Teilnutzwert B' : 'Weighted B'}
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-200/70 dark:divide-white/[0.06]">
+            {task.scenario.criteria.map((c) => {
+              const rowVal = input.rows[c.id] ?? { weightedA: '', weightedB: '' };
+              return (
+                <tr key={c.id}>
+                  <td className="py-3 px-3 font-medium text-slate-900 dark:text-slate-100 min-w-[180px]">
+                    {localize(c.label)}
+                  </td>
+                  <td className="py-3 px-2.5 font-mono font-bold text-right text-slate-700 dark:text-slate-300 tabular-nums">
+                    {c.weightPercent} %
+                  </td>
+                  <td className="py-3 px-2.5 font-mono text-right text-slate-600 dark:text-slate-400 tabular-nums">
+                    {c.scoreA}
+                  </td>
+                  <td className="py-2.5 px-2.5 text-right">
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      aria-label={`${localize(c.label)} ${task.scenario.vendorA}`}
+                      value={rowVal.weightedA}
+                      placeholder="z. B. 2,8"
+                      onChange={(e) => updateRowCell(c.id, 'weightedA', e.target.value)}
+                      className={cellInputCls}
+                    />
+                  </td>
+                  <td className="py-3 px-2.5 font-mono text-right text-slate-600 dark:text-slate-400 tabular-nums">
+                    {c.scoreB}
+                  </td>
+                  <td className="py-2.5 px-2.5 text-right">
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      aria-label={`${localize(c.label)} ${task.scenario.vendorB}`}
+                      value={rowVal.weightedB}
+                      placeholder="z. B. 3,6"
+                      onChange={(e) => updateRowCell(c.id, 'weightedB', e.target.value)}
+                      className={cellInputCls}
+                    />
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+          <tfoot>
+            <tr className="surface-inset border-t-2 border-slate-300/90 dark:border-white/[0.12]">
+              <td className="py-3 px-3 font-bold text-slate-900 dark:text-slate-100">
+                {language === 'de' ? 'Gesamtnutzwert (Summe)' : 'Total Weighted Score'}
+              </td>
+              <td className="py-3 px-2.5 font-mono font-bold text-right text-slate-700 dark:text-slate-300 tabular-nums">
+                {weightSum} %
+              </td>
+              <td className="py-3 px-2.5 text-right font-mono text-slate-400">—</td>
+              <td className="py-2.5 px-2.5 text-right">
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  aria-label={`${language === 'de' ? 'Gesamtnutzwert' : 'Total'} ${task.scenario.vendorA}`}
+                  value={input.totalA}
+                  placeholder={language === 'de' ? 'Summe A' : 'Total A'}
+                  onChange={(e) => onChange({ ...input, totalA: e.target.value })}
+                  className={cellInputCls}
+                />
+              </td>
+              <td className="py-3 px-2.5 text-right font-mono text-slate-400">—</td>
+              <td className="py-2.5 px-2.5 text-right">
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  aria-label={`${language === 'de' ? 'Gesamtnutzwert' : 'Total'} ${task.scenario.vendorB}`}
+                  value={input.totalB}
+                  placeholder={language === 'de' ? 'Summe B' : 'Total B'}
+                  onChange={(e) => onChange({ ...input, totalB: e.target.value })}
+                  className={cellInputCls}
+                />
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      {/* Award Decision Selector */}
+      <div className="surface-inset rounded-xl p-4 border border-slate-200/80 dark:border-white/[0.08] space-y-2.5">
+        <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+          {language === 'de'
+            ? 'Vergabeentscheidung: Welcher Anbieter erhält auf Basis der Nutzwertanalyse den Zuschlag?'
+            : 'Award Decision: Which vendor wins based on the weighted scoring analysis?'}
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          {(
+            [
+              { id: 'A' as const, label: task.scenario.vendorA, sub: task.scenario.vendorASubtitle },
+              { id: 'B' as const, label: task.scenario.vendorB, sub: task.scenario.vendorBSubtitle },
+            ]
+          ).map((opt) => {
+            const active = input.selectedWinner === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => selectWinner(opt.id)}
+                className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+                  active
+                    ? 'bg-[color:var(--accent-soft)] border-[color:var(--accent-border)] text-slate-900 dark:text-slate-50'
+                    : 'bg-white dark:bg-slate-900/60 border-slate-200 dark:border-white/[0.12] text-slate-700 dark:text-slate-300 hover:border-slate-300'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold">
+                    {language === 'de' ? `Angebot ${opt.id}` : `Vendor ${opt.id}`}: {opt.label}
+                  </span>
+                  {active && (
+                    <CheckCircle2
+                      className="w-4 h-4 shrink-0"
+                      style={{ color: 'var(--accent-primary)' }}
+                    />
+                  )}
+                </div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                  {localize(opt.sub)}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 }

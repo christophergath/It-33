@@ -6,12 +6,15 @@ import {
   Clock,
   Lock,
   Play,
+  RotateCcw,
   ShieldCheck,
+  Shuffle,
   TimerOff,
   Zap,
 } from 'lucide-react';
 import { getPresetDurationMinutes } from '../../../engine/examBlueprintEngine';
 import { audioEngine } from '../../../engine/audioEngine';
+import type { PresetPoolFreshnessStats } from '../../../engine/examAntiRepeat';
 import type { LocalizedText } from '../../../types/core';
 import type { ExamPreset, ExamTimingMode } from '../../../types/games';
 
@@ -21,29 +24,31 @@ interface ExamBriefingViewProps {
   timingMode: ExamTimingMode;
   allowFormulaSheet: boolean;
   savedScore?: number;
+  freshnessStats?: PresetPoolFreshnessStats;
   localize: (text: LocalizedText) => string;
   onChangeTimingMode: (mode: ExamTimingMode) => void;
   onToggleFormulaSheet: (allowed: boolean) => void;
+  onResetAntiRepeat?: () => void;
   onBack: () => void;
   onStart: () => void;
 }
 
 const CASE_PREVIEW_BY_PRESET: Record<ExamPreset['id'], LocalizedText> = {
   ap1: {
-    de: '3 Handlungssituationen · CPM-Netzplan · Rechenfelder · Kurztext & Auswahl',
-    en: '3 business scenarios · CPM network diagram · math inputs · short essays & choice',
+    de: '3 Handlungssituationen · Angebotsvergleich (Nutzwertanalyse) · Schreibtischtest & Rechnen · Kurztext & Auswahl',
+    en: '3 business scenarios · Vendor weighted scoring · algorithm trace & math · short essays & choice',
   },
   ap2_part1: {
-    de: '3 Handlungssituationen · VLSM-Subnetzplan · RAID/USV-Rechnen · Kurztext & Auswahl',
-    en: '3 business scenarios · VLSM subnet table · RAID/UPS math · short essays & choice',
+    de: '3 Handlungssituationen · VLSM- & IPv6-Subnetzplanung · RAID/USV-Rechnen · Kurztext & Auswahl',
+    en: '3 business scenarios · VLSM & IPv6 subnetting · RAID/UPS math · short essays & choice',
   },
   ap2_part2: {
     de: '3 Handlungssituationen · Firewall-ACL & SQL-Query · SLA/SIEM-Rechnen · Kurztext & Auswahl',
     en: '3 business scenarios · Firewall ACL & SQL query · SLA/SIEM math · short essays & choice',
   },
   ap2_wiso: {
-    de: '3 Handlungssituationen · CPM-Netzplan · BWL-Rechnen · Arbeitsrecht-Kurztext & Auswahl',
-    en: '3 business scenarios · CPM diagram · business math · labor law essays & choice',
+    de: '3 Handlungssituationen · Lohn-/SV- & BWL-Rechnen · Arbeits- & Kaufrecht · Auswahl (reines WiSo)',
+    en: '3 business scenarios · Payroll/SI & business math · labor & sales law essays · choice (pure WiSo)',
   },
   ap2_sys: {
     de: '4 Handlungssituationen · VLSM + Firewall-ACL + SQL-Query · Rechnen · Kurztext & Auswahl',
@@ -61,9 +66,11 @@ export function ExamBriefingView({
   timingMode,
   allowFormulaSheet,
   savedScore,
+  freshnessStats,
   localize,
   onChangeTimingMode,
   onToggleFormulaSheet,
+  onResetAntiRepeat,
   onBack,
   onStart,
 }: ExamBriefingViewProps) {
@@ -118,8 +125,8 @@ export function ExamBriefingView({
       icon: Calculator,
       text:
         language === 'de'
-          ? 'Integrierter FISI-Taschenrechner (inkl. 2^x) & Schmierblatt'
-          : 'Built-in FISI pocket calculator (with 2^x) & scratchpad',
+          ? 'Integrierter FISI-Taschenrechner (inkl. %, MwSt., √, x², 2^x & Verlauf) & Schmierblatt'
+          : 'Built-in FISI calculator (with %, VAT, √, x², 2^x & history) & scratchpad',
     },
     {
       icon: CheckCircle2,
@@ -314,6 +321,75 @@ export function ExamBriefingView({
               })}
             </ul>
           </div>
+
+          {freshnessStats && (
+            <div className="pt-4 border-t border-slate-200/80 dark:border-white/[0.08] space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <Shuffle className="w-3.5 h-3.5" style={{ color: 'var(--accent-primary)' }} />
+                  <span>{language === 'de' ? 'Zufalls- & Frische-Pool' : 'Fresh Question Pool'}</span>
+                </div>
+                {freshnessStats.hasHistory && onResetAntiRepeat && (
+                  <button
+                    type="button"
+                    data-testid="reset-anti-repeat-btn"
+                    onClick={() => {
+                      audioEngine.playClick();
+                      onResetAntiRepeat();
+                    }}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 transition-colors cursor-pointer"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    <span>{language === 'de' ? 'Pool zurücksetzen' : 'Reset pool'}</span>
+                  </button>
+                )}
+              </div>
+              <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed tabular-nums">
+                {language === 'de' ? (
+                  <>
+                    <span className="font-mono font-bold text-slate-900 dark:text-slate-100">
+                      {freshnessStats.choiceUnseen} / {freshnessStats.choiceTotal}
+                    </span>{' '}
+                    ungesehene Auswahlfragen ·{' '}
+                    <span className="font-mono font-semibold">{freshnessStats.numericPoolSize}</span>{' '}
+                    Rechen-Templates (Zufallszahlen) ·{' '}
+                    <span className="font-mono font-semibold">{freshnessStats.shortTextPoolSize}</span>{' '}
+                    Textaufgaben
+                    {freshnessStats.caseVariantCount > 0 && (
+                      <>
+                        {' '}·{' '}
+                        <span className="font-mono font-semibold">{freshnessStats.caseVariantCount}</span>{' '}
+                        Praxis-Cases
+                      </>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <span className="font-mono font-bold text-slate-900 dark:text-slate-100">
+                      {freshnessStats.choiceUnseen} / {freshnessStats.choiceTotal}
+                    </span>{' '}
+                    unseen choice items ·{' '}
+                    <span className="font-mono font-semibold">{freshnessStats.numericPoolSize}</span>{' '}
+                    parametric math templates ·{' '}
+                    <span className="font-mono font-semibold">{freshnessStats.shortTextPoolSize}</span>{' '}
+                    essays
+                    {freshnessStats.caseVariantCount > 0 && (
+                      <>
+                        {' '}·{' '}
+                        <span className="font-mono font-semibold">{freshnessStats.caseVariantCount}</span>{' '}
+                        case variants
+                      </>
+                    )}
+                  </>
+                )}
+              </p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                {language === 'de'
+                  ? 'Anti-Repeat aktiv · Antwortoptionen werden pro Durchlauf neu gemischt.'
+                  : 'Anti-repeat active · Answer options are shuffled every run.'}
+              </p>
+            </div>
+          )}
 
           <div className="pt-4 border-t border-slate-200/80 dark:border-white/[0.08] space-y-3">
             <button

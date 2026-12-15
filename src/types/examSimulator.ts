@@ -4,12 +4,14 @@ import type { ExamPreset, ExamTimingMode, IhkGradeResult } from './games';
 import type {
   CpmCaseScenario,
   FirewallCaseScenario,
+  NutzwertExamScenario,
   SqlCaseTask,
   VlsmCaseScenario,
 } from '../data/caseStudies';
 import type {
   CpmUserNodeInput,
   FirewallRule,
+  NutzwertUserInput,
   VlsmUserRow,
 } from '../engine/caseStudyEngines';
 
@@ -20,7 +22,8 @@ export type ExamTaskKind =
   | 'case-vlsm'
   | 'case-sql'
   | 'case-cpm'
-  | 'case-firewall';
+  | 'case-firewall'
+  | 'case-nutzwert';
 
 export interface ExamHandlungssituation {
   id: string;
@@ -112,6 +115,11 @@ export interface ExamFirewallCaseTask extends ExamTaskBase {
   scenario: FirewallCaseScenario;
 }
 
+export interface ExamNutzwertCaseTask extends ExamTaskBase {
+  kind: 'case-nutzwert';
+  scenario: NutzwertExamScenario;
+}
+
 export type ExamTask =
   | ExamChoiceTask
   | ExamNumericTask
@@ -119,7 +127,8 @@ export type ExamTask =
   | ExamVlsmCaseTask
   | ExamSqlCaseTask
   | ExamCpmCaseTask
-  | ExamFirewallCaseTask;
+  | ExamFirewallCaseTask
+  | ExamNutzwertCaseTask;
 
 export interface ExamBlueprint {
   id: string;
@@ -130,6 +139,12 @@ export interface ExamBlueprint {
   situations: ExamHandlungssituation[];
   tasks: ExamTask[];
   totalPoints: number;
+  sourceSelection?: {
+    choiceIds: string[];
+    numericIds: string[];
+    shortTextIds: string[];
+    caseIds: string[];
+  };
 }
 
 export type ExamTaskAnswer =
@@ -143,7 +158,8 @@ export type ExamTaskAnswer =
       inputs: Record<string, CpmUserNodeInput>;
       criticalPathIds: string[];
     }
-  | { kind: 'case-firewall'; rules: FirewallRule[] };
+  | { kind: 'case-firewall'; rules: FirewallRule[] }
+  | { kind: 'case-nutzwert'; input: NutzwertUserInput };
 
 export type ExamAnswerMap = Record<string, ExamTaskAnswer>;
 

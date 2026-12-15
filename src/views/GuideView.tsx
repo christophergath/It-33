@@ -91,6 +91,12 @@ const ARCADE_FUN_PITCH: Record<
     learns: { de: 'SQL-Abfragen bauen', en: 'Building SQL Queries' },
     icon: ChefHat,
   },
+  'bit-runner': {
+    de: 'Hoverboard an, Visier runter: Rase durch 4 digitale 3D-Welten, sprenge IT-Holotore und zünde Jetpack & Magnet!',
+    en: 'Hoverboard on, visor down: sprint through 4 digital 3D worlds, shatter IT holo-gates, and ignite Jetpack & Magnet!',
+    learns: { de: '3D-Speed · Ports & OSI', en: '3D Speed · Ports & OSI' },
+    icon: Rocket,
+  },
 };
 
 export function GuideView() {

@@ -109,6 +109,40 @@ export const VLSM_SCENARIOS: VlsmCaseScenario[] = [
       { id: 'uplink', name: { de: 'Point-to-Point Uplink', en: 'Point-to-Point Uplink' }, neededHosts: 2 },
     ],
   },
+  {
+    id: 'vlsm_campus_oldenburg',
+    examPart: 'AP2',
+    title: { de: 'Fallstudie 3: Campus Oldenburg 10.80.12.0/24', en: 'Case 3: Oldenburg Campus 10.80.12.0/24' },
+    baseNetwork: '10.80.12.0',
+    baseCidr: 24,
+    briefing: {
+      de: 'Segmentiere das Standortnetz 10.80.12.0/24 per VLSM absteigend nach Hostbedarf für Büro, Labor, DMZ und Management.',
+      en: 'Partition 10.80.12.0/24 via VLSM descending by host demand for office, lab, DMZ, and management.',
+    },
+    requirements: [
+      { id: 'buero', name: { de: 'VLAN 10 · Verwaltung & Büro', en: 'VLAN 10 · Admin & Office' }, neededHosts: 90 },
+      { id: 'labor', name: { de: 'VLAN 20 · Testlabor', en: 'VLAN 20 · Test Lab' }, neededHosts: 40 },
+      { id: 'dmz', name: { de: 'VLAN 30 · DMZ-Dienste', en: 'VLAN 30 · DMZ Services' }, neededHosts: 12 },
+      { id: 'mgmt', name: { de: 'VLAN 99 · Switch-Management', en: 'VLAN 99 · Switch Management' }, neededHosts: 6 },
+    ],
+  },
+  {
+    id: 'vlsm_datacenter_weser',
+    examPart: 'AP2',
+    title: { de: 'Fallstudie 4: Großstandort Weser 172.20.0.0/22', en: 'Case 4: Weser Site 172.20.0.0/22' },
+    baseNetwork: '172.20.0.0',
+    baseCidr: 22,
+    briefing: {
+      de: 'Teile den /22-Adressblock 172.20.0.0/22 lückenlos in vier Netze unterschiedlicher Größe (inkl. /23-Clientnetz und /30-Transfernetz) auf.',
+      en: 'Partition the /22 block 172.20.0.0/22 cleanly into four variable-length subnets (including /23 clients and /30 transit).',
+    },
+    requirements: [
+      { id: 'clients', name: { de: 'VLAN 100 · Arbeitsplätze', en: 'VLAN 100 · Workstations' }, neededHosts: 400 },
+      { id: 'server', name: { de: 'VLAN 200 · Rechenzentrum', en: 'VLAN 200 · Data Center' }, neededHosts: 200 },
+      { id: 'wlan', name: { de: 'VLAN 300 · Gäste-WLAN', en: 'VLAN 300 · Guest WLAN' }, neededHosts: 100 },
+      { id: 'transfer', name: { de: 'Transfernetz Core ↔ ISP', en: 'Transit Link Core ↔ ISP' }, neededHosts: 2 },
+    ],
+  },
 ];
 
 export interface Ipv6DrillItem {
@@ -255,6 +289,41 @@ export const SQL_CASE_TASKS: SqlCaseTask[] = [
       { keyword: 'IS NULL', label: { de: 'IS NULL Prüfung (Anti-Join)', en: 'IS NULL check' }, points: 2 },
     ],
   },
+  {
+    id: 'sql_5_sum_by_prio',
+    examPart: 'AP2',
+    title: { de: 'Aufgabe 5: Ticketkosten je Priorität (SUM & GROUP BY)', en: 'Task 5: Ticket Costs by Priority (SUM & GROUP BY)' },
+    prompt: {
+      de: 'Berechne für alle offenen Tickets (`status = \'offen\'`) aus `tickets` die Summe der Kosten je Priorität (`prio`, `SUM(kosten_eur) AS gesamtkosten`), absteigend sortiert nach `gesamtkosten`.',
+      en: 'Compute total cost per priority for all open tickets (`status = \'offen\'`) in `tickets` (`prio`, `SUM(kosten_eur) AS gesamtkosten`), ordered descending by `gesamtkosten`.',
+    },
+    starterSql: "SELECT prio, SUM(kosten_eur) AS gesamtkosten\nFROM tickets\n",
+    expectedSql: "SELECT prio, SUM(kosten_eur) AS gesamtkosten FROM tickets WHERE status = 'offen' GROUP BY prio ORDER BY gesamtkosten DESC",
+    chips: ["WHERE status = 'offen'", "GROUP BY prio", "ORDER BY gesamtkosten DESC"],
+    requiredClauses: [
+      { keyword: 'SUM', label: { de: 'SUM-Aggregatfunktion', en: 'SUM aggregate' }, points: 1 },
+      { keyword: 'WHERE', label: { de: 'WHERE Status-Filter', en: 'WHERE status filter' }, points: 1 },
+      { keyword: 'GROUP BY', label: { de: 'GROUP BY prio', en: 'GROUP BY prio' }, points: 1 },
+      { keyword: 'ORDER BY', label: { de: 'ORDER BY DESC', en: 'ORDER BY DESC' }, points: 1 },
+    ],
+  },
+  {
+    id: 'sql_6_join_tickets_server',
+    examPart: 'AP2',
+    title: { de: 'Aufgabe 6: Offene Störungen mit Server-Hostname (INNER JOIN)', en: 'Task 6: Open Incidents with Server Hostname (INNER JOIN)' },
+    prompt: {
+      de: 'Gib `server.hostname`, `tickets.prio` und `tickets.kosten_eur` für alle offenen Tickets (`tickets.status = \'offen\'`) aus, absteigend sortiert nach `tickets.kosten_eur`.',
+      en: 'Return `server.hostname`, `tickets.prio`, and `tickets.kosten_eur` for all open tickets (`tickets.status = \'offen\'`), sorted descending by `tickets.kosten_eur`.',
+    },
+    starterSql: "SELECT server.hostname, tickets.prio, tickets.kosten_eur\nFROM server\n",
+    expectedSql: "SELECT server.hostname, tickets.prio, tickets.kosten_eur FROM server INNER JOIN tickets ON server.id = tickets.server_id WHERE tickets.status = 'offen' ORDER BY tickets.kosten_eur DESC",
+    chips: ["INNER JOIN tickets", "ON server.id = tickets.server_id", "WHERE tickets.status = 'offen'", "ORDER BY tickets.kosten_eur DESC"],
+    requiredClauses: [
+      { keyword: 'JOIN', label: { de: 'INNER JOIN mit ON', en: 'INNER JOIN with ON' }, points: 2 },
+      { keyword: 'WHERE', label: { de: 'Filter auf offene Tickets', en: 'Open ticket filter' }, points: 1 },
+      { keyword: 'ORDER BY', label: { de: 'Absteigende Sortierung', en: 'Descending sort' }, points: 1 },
+    ],
+  },
 ];
 
 /* ============================================================================
@@ -267,6 +336,7 @@ export interface FirewallCaseScenario {
   title: LocalizedText;
   briefing: LocalizedText;
   requirementsList: LocalizedText[];
+  modelRulesSummary: LocalizedText;
   testPackets: FirewallTestPacket[];
 }
 
@@ -285,6 +355,10 @@ export const FIREWALL_SCENARIOS: FirewallCaseScenario[] = [
       { de: 'Das Admin-Netz (MGMT) darf per SSH (TCP 22) Server in der DMZ administrieren.', en: 'Management network (MGMT) may SSH (TCP 22) into DMZ servers.' },
       { de: 'Direkter Zugriff aus dem Internet ins interne LAN muss strikt blockiert sein.', en: 'Direct Internet access to internal LAN must remain strictly denied.' },
     ],
+    modelRulesSummary: {
+      de: 'ALLOW INTERNET→DMZ TCP/443 · ALLOW DMZ→LAN TCP/5432 · ALLOW MGMT→DMZ TCP/22 (+ Implicit DENY ANY)',
+      en: 'ALLOW INTERNET→DMZ TCP/443 · ALLOW DMZ→LAN TCP/5432 · ALLOW MGMT→DMZ TCP/22 (+ Implicit DENY ANY)',
+    },
     testPackets: [
       {
         id: 'pkt1',
@@ -323,6 +397,360 @@ export const FIREWALL_SCENARIOS: FirewallCaseScenario[] = [
         rationale: { de: 'Administration erfolgt ausschließlich aus dem isolierten MGMT-Netz.', en: 'Administration is permitted only from the isolated MGMT zone.' },
       },
     ],
+  },
+  {
+    id: 'fw_mail_portal_dmz',
+    examPart: 'AP2',
+    title: { de: 'Fallstudie 2: Patientenportal & Mail-Relay in der DMZ', en: 'Case 2: Patient Portal & Mail Relay DMZ' },
+    briefing: {
+      de: 'Sichere die DMZ eines Klinikums mit Webportal (HTTPS) und Mail-Gateway (SMTP) nach Least-Privilege und Implicit DENY ANY ab.',
+      en: 'Harden a hospital DMZ hosting an HTTPS portal and SMTP mail relay using Least Privilege and Implicit DENY ANY.',
+    },
+    requirementsList: [
+      { de: 'Internet darf per HTTPS (TCP 443) auf das Patientenportal und per SMTP (TCP 25) auf das Mail-Relay in der DMZ zugreifen.', en: 'Internet may reach the DMZ via HTTPS (TCP 443) and SMTP (TCP 25).' },
+      { de: 'DMZ darf ausschließlich per MariaDB/MySQL (TCP 3306) auf die Datenbank im internen LAN zugreifen.', en: 'DMZ may only access the internal LAN database via TCP 3306.' },
+      { de: 'MGMT darf per SSH (TCP 22) die DMZ-Server verwalten.', en: 'MGMT may manage DMZ hosts over SSH (TCP 22).' },
+      { de: 'Alle übrigen Ports (insb. SSH aus dem Internet, RDP aus der DMZ, direkter Internet→LAN-Verkehr) bleiben gesperrt.', en: 'All other flows (Internet SSH, DMZ RDP, Internet→LAN) stay blocked.' },
+    ],
+    modelRulesSummary: {
+      de: 'ALLOW INTERNET→DMZ TCP/443 · ALLOW INTERNET→DMZ TCP/25 · ALLOW DMZ→LAN TCP/3306 · ALLOW MGMT→DMZ TCP/22 (+ Implicit DENY ANY)',
+      en: 'ALLOW INTERNET→DMZ TCP/443 · ALLOW INTERNET→DMZ TCP/25 · ALLOW DMZ→LAN TCP/3306 · ALLOW MGMT→DMZ TCP/22 (+ Implicit DENY ANY)',
+    },
+    testPackets: [
+      {
+        id: 'mp1',
+        label: { de: 'Patient ruft Portal auf (HTTPS)', en: 'Patient opens portal (HTTPS)' },
+        src: 'INTERNET', dst: 'DMZ', proto: 'TCP', port: '443', expectedAction: 'ALLOW',
+        rationale: { de: 'HTTPS (443) zur DMZ ist erforderlich.', en: 'HTTPS (443) to DMZ is required.' },
+      },
+      {
+        id: 'mp2',
+        label: { de: 'Externer Mailserver liefert E-Mail ein (SMTP)', en: 'External MTA delivers mail (SMTP)' },
+        src: 'INTERNET', dst: 'DMZ', proto: 'TCP', port: '25', expectedAction: 'ALLOW',
+        rationale: { de: 'SMTP (25) zum Mail-Relay in der DMZ muss erlaubt sein.', en: 'SMTP (25) to the DMZ mail relay must be allowed.' },
+      },
+      {
+        id: 'mp3',
+        label: { de: 'SSH-Brute-Force aus dem Internet auf DMZ', en: 'Internet SSH brute-force to DMZ' },
+        src: 'INTERNET', dst: 'DMZ', proto: 'TCP', port: '22', expectedAction: 'DENY',
+        rationale: { de: 'SSH darf niemals aus dem Internet freigegeben werden.', en: 'SSH must never be exposed to the Internet.' },
+      },
+      {
+        id: 'mp4',
+        label: { de: 'Portal fragt MariaDB im LAN ab', en: 'Portal queries MariaDB in LAN' },
+        src: 'DMZ', dst: 'LAN', proto: 'TCP', port: '3306', expectedAction: 'ALLOW',
+        rationale: { de: 'Gezielter DB-Zugriff TCP/3306 von DMZ → LAN ist gewollt.', en: 'Explicit DB flow TCP/3306 from DMZ → LAN is required.' },
+      },
+      {
+        id: 'mp5',
+        label: { de: 'Angreifer testet RDP aus DMZ ins LAN', en: 'Attacker probes RDP from DMZ to LAN' },
+        src: 'DMZ', dst: 'LAN', proto: 'TCP', port: '3389', expectedAction: 'DENY',
+        rationale: { de: 'RDP (3389) aus der DMZ ins LAN muss blockiert bleiben.', en: 'RDP (3389) from DMZ to LAN must remain denied.' },
+      },
+      {
+        id: 'mp6',
+        label: { de: 'Admin-Wartung per SSH aus MGMT', en: 'Admin maintenance over SSH from MGMT' },
+        src: 'MGMT', dst: 'DMZ', proto: 'TCP', port: '22', expectedAction: 'ALLOW',
+        rationale: { de: 'Administration aus dem MGMT-Netz per SSH ist freigegeben.', en: 'SSH administration from MGMT is permitted.' },
+      },
+    ],
+  },
+  {
+    id: 'fw_vpn_jumphost_dmz',
+    examPart: 'AP2',
+    title: { de: 'Fallstudie 3: WireGuard-VPN-Gateway & LDAPS-Anbindung', en: 'Case 3: WireGuard VPN Gateway & LDAPS Auth' },
+    briefing: {
+      de: 'Konfiguriere ein strenges First-Match-Regelwerk für ein VPN- und API-Gateway in der DMZ inklusive verschlüsselter LDAPS-Authentifizierung ins LAN.',
+      en: 'Configure a strict First-Match ACL for a DMZ VPN & API gateway with encrypted LDAPS authentication to LAN.',
+    },
+    requirementsList: [
+      { de: 'Internet darf per WireGuard-VPN (UDP 51820) und HTTPS-API (TCP 443) auf die DMZ zugreifen.', en: 'Internet may connect to DMZ via WireGuard (UDP 51820) and HTTPS (TCP 443).' },
+      { de: 'DMZ darf ausschließlich verschlüsselt per LDAPS (TCP 636) am AD im LAN authentifizieren (kein Klartext-LDAP 389!).', en: 'DMZ may only authenticate via LDAPS (TCP 636) to LAN AD (no plaintext LDAP 389!).' },
+      { de: 'MGMT darf die DMZ per SSH (TCP 22) administrieren.', en: 'MGMT may administer DMZ hosts via SSH (TCP 22).' },
+      { de: 'RDP aus dem Internet und SMB ins LAN sind strikt zu blockieren.', en: 'Internet RDP and LAN SMB must be strictly denied.' },
+    ],
+    modelRulesSummary: {
+      de: 'ALLOW INTERNET→DMZ UDP/51820 · ALLOW INTERNET→DMZ TCP/443 · ALLOW DMZ→LAN TCP/636 · ALLOW MGMT→DMZ TCP/22 (+ Implicit DENY ANY)',
+      en: 'ALLOW INTERNET→DMZ UDP/51820 · ALLOW INTERNET→DMZ TCP/443 · ALLOW DMZ→LAN TCP/636 · ALLOW MGMT→DMZ TCP/22 (+ Implicit DENY ANY)',
+    },
+    testPackets: [
+      {
+        id: 'vp1',
+        label: { de: 'Homeoffice baut WireGuard-Tunnel auf', en: 'Remote worker starts WireGuard tunnel' },
+        src: 'INTERNET', dst: 'DMZ', proto: 'UDP', port: '51820', expectedAction: 'ALLOW',
+        rationale: { de: 'WireGuard nutzt UDP 51820 zur DMZ.', en: 'WireGuard uses UDP 51820 to the DMZ.' },
+      },
+      {
+        id: 'vp2',
+        label: { de: 'Partner ruft HTTPS-API auf', en: 'Partner calls HTTPS API' },
+        src: 'INTERNET', dst: 'DMZ', proto: 'TCP', port: '443', expectedAction: 'ALLOW',
+        rationale: { de: 'HTTPS-API auf TCP 443 ist freigegeben.', en: 'HTTPS API on TCP 443 is permitted.' },
+      },
+      {
+        id: 'vp3',
+        label: { de: 'RDP-Verbindungsversuch aus dem Internet', en: 'RDP attempt from Internet' },
+        src: 'INTERNET', dst: 'DMZ', proto: 'TCP', port: '3389', expectedAction: 'DENY',
+        rationale: { de: 'RDP darf niemals direkt im Internet stehen.', en: 'RDP must never be exposed to the Internet.' },
+      },
+      {
+        id: 'vp4',
+        label: { de: 'VPN-Gateway prüft Login per LDAPS im LAN', en: 'VPN gateway verifies login via LDAPS' },
+        src: 'DMZ', dst: 'LAN', proto: 'TCP', port: '636', expectedAction: 'ALLOW',
+        rationale: { de: 'Verschlüsseltes LDAPS (TCP 636) von DMZ → LAN ist nötig.', en: 'Encrypted LDAPS (TCP 636) from DMZ → LAN is required.' },
+      },
+      {
+        id: 'vp5',
+        label: { de: 'Unverschlüsseltes LDAP aus DMZ ins LAN', en: 'Plaintext LDAP from DMZ to LAN' },
+        src: 'DMZ', dst: 'LAN', proto: 'TCP', port: '389', expectedAction: 'DENY',
+        rationale: { de: 'Klartext-LDAP (389) ist unsicher und bleibt blockiert.', en: 'Plaintext LDAP (389) must remain blocked.' },
+      },
+      {
+        id: 'vp6',
+        label: { de: 'Admin-SSH aus MGMT auf VPN-Gateway', en: 'Admin SSH from MGMT to VPN gateway' },
+        src: 'MGMT', dst: 'DMZ', proto: 'TCP', port: '22', expectedAction: 'ALLOW',
+        rationale: { de: 'SSH ist nur aus dem MGMT-Netz erlaubt.', en: 'SSH is allowed from MGMT only.' },
+      },
+    ],
+  },
+];
+
+export interface NutzwertExamScenario {
+  id: string;
+  examPart: ExamPart;
+  title: LocalizedText;
+  briefing: LocalizedText;
+  vendorA: string;
+  vendorASubtitle: LocalizedText;
+  vendorB: string;
+  vendorBSubtitle: LocalizedText;
+  criteria: NutzwertCriterion[];
+  decisionNote: LocalizedText;
+}
+
+export const NUTZWERT_EXAM_SCENARIOS: NutzwertExamScenario[] = [
+  {
+    id: 'nwa_ap1_workstation_rollout',
+    examPart: 'AP1',
+    title: {
+      de: 'Angebotsvergleich & Nutzwertanalyse: 25 Business-Notebooks inkl. Docking',
+      en: 'Vendor Comparison & Weighted Scoring: 25 Business Laptops with Docking',
+    },
+    briefing: {
+      de: 'Für die neue Dispositionsabteilung liegen zwei Angebote über 25 Business-Notebooks mit USB-C-Dockingstation und 3-Jahres-Service vor. Berechnen Sie für jedes Kriterium die gewichteten Teilnutzwerte (Gewicht % × Punkte ÷ 100), bilden Sie beide Gesamtnutzwerte und treffen Sie die begründete Vergabeentscheidung.',
+      en: 'Two vendor quotes are available for 25 business laptops with USB-C docks and 3-year service. Compute each weighted partial score (Weight % × Points ÷ 100), sum both total scores, and select the objective winner.',
+    },
+    vendorA: 'WeserIT Systems GmbH',
+    vendorASubtitle: {
+      de: '28.500 € netto · 24h Vor-Ort-Austausch (NBD)',
+      en: '€28,500 net · 24h Next-Business-Day onsite',
+    },
+    vendorB: 'NordByte Direkt AG',
+    vendorBSubtitle: {
+      de: '25.900 € netto · Bring-In-Garantie (5–7 Werktage)',
+      en: '€25,900 net · Bring-in repair (5–7 business days)',
+    },
+    criteria: [
+      {
+        id: 'c_tco',
+        label: { de: 'Anschaffungs- & Betriebskosten (TCO)', en: 'Purchase & Operating Cost (TCO)' },
+        weightPercent: 40,
+        scoreA: 7,
+        scoreB: 9,
+      },
+      {
+        id: 'c_sla',
+        label: { de: 'Vor-Ort-Garantie & Reaktionszeit (SLA)', en: 'Onsite Warranty & Response SLA' },
+        weightPercent: 30,
+        scoreA: 9,
+        scoreB: 5,
+      },
+      {
+        id: 'c_ergo',
+        label: { de: 'Ergonomie, Display & Energieeffizienz', en: 'Ergonomics, Display & Energy Efficiency' },
+        weightPercent: 20,
+        scoreA: 8,
+        scoreB: 6,
+      },
+      {
+        id: 'c_exp',
+        label: { de: 'Erweiterbarkeit & USB-C-Docking', en: 'Expandability & USB-C Docking' },
+        weightPercent: 10,
+        scoreA: 8,
+        scoreB: 7,
+      },
+    ],
+    decisionNote: {
+      de: 'Obwohl NordByte Direkt beim Anschaffungspreis günstiger ist, erzielt WeserIT Systems durch den deutlich besseren Vor-Ort-SLA, höhere Ergonomie/Effizienz und bessere Erweiterbarkeit den höheren Gesamtnutzwert (7,9 vs. 7,0) und erhält den Zuschlag.',
+      en: 'Although NordByte Direkt has a lower upfront price, WeserIT Systems achieves the higher weighted total (7.9 vs. 7.0) thanks to superior onsite SLA, ergonomics/efficiency, and expandability, and wins the award.',
+    },
+  },
+  {
+    id: 'nwa_ap1_core_switches',
+    examPart: 'AP1',
+    title: {
+      de: 'Angebotsvergleich & Nutzwertanalyse: 2× Managed 48-Port PoE+ Switches',
+      en: 'Vendor Comparison & Weighted Scoring: 2× Managed 48-Port PoE+ Switches',
+    },
+    briefing: {
+      de: 'Für die Etagenverteilung sollen zwei lüfterarme 48-Port-PoE+-Switches mit 10G-Uplinks beschafft werden. Berechnen Sie alle gewichteten Teilnutzwerte (Gewicht % × Punkte ÷ 100), beide Gesamtnutzwerte und bestimmen Sie das wirtschaftlich beste Angebot.',
+      en: 'Two 48-port PoE+ switches with 10G uplinks are being procured. Compute all weighted partial scores (Weight % × Points ÷ 100), total scores, and select the best offer.',
+    },
+    vendorA: 'NordNet SwitchPro',
+    vendorASubtitle: {
+      de: '4.400 € netto · 370 W PoE-Budget · 2 J. Standard-Garantie',
+      en: '€4,400 net · 370 W PoE budget · 2 yr standard warranty',
+    },
+    vendorB: 'HanseCore Enterprise',
+    vendorBSubtitle: {
+      de: '5.100 € netto · 740 W PoE+ Budget · 5 J. Vorabaustausch',
+      en: '€5,100 net · 740 W PoE+ budget · 5 yr advance replacement',
+    },
+    criteria: [
+      {
+        id: 'c_tco',
+        label: { de: 'Anschaffungs- & Betriebskosten (TCO)', en: 'Purchase & Operating Cost (TCO)' },
+        weightPercent: 30,
+        scoreA: 9,
+        scoreB: 7,
+      },
+      {
+        id: 'c_poe',
+        label: { de: 'PoE+-Leistungsbudget & 10G-Uplinks', en: 'PoE+ Power Budget & 10G Uplinks' },
+        weightPercent: 30,
+        scoreA: 6,
+        scoreB: 9,
+      },
+      {
+        id: 'c_sla',
+        label: { de: 'Garantiedauer & Vorabaustausch (SLA)', en: 'Warranty & Advance Replacement SLA' },
+        weightPercent: 20,
+        scoreA: 6,
+        scoreB: 9,
+      },
+      {
+        id: 'c_mgmt',
+        label: { de: 'VLAN-/SNMP-Management & Energieeffizienz', en: 'VLAN/SNMP Management & Efficiency' },
+        weightPercent: 20,
+        scoreA: 7,
+        scoreB: 8,
+      },
+    ],
+    decisionNote: {
+      de: 'HanseCore Enterprise liegt trotz etwas höherem Kaufpreis beim Gesamtnutzwert deutlich vorn (8,2 vs. 7,1), weil das doppelte PoE+-Budget und der 5-Jahres-Vorabaustausch für den produktiven Etagenbetrieb entscheidend sind.',
+      en: 'HanseCore Enterprise wins clearly (8.2 vs. 7.1) despite a higher upfront price due to double the PoE+ power budget and 5-year advance replacement.',
+    },
+  },
+  {
+    id: 'nwa_ap1_backup_nas',
+    examPart: 'AP1',
+    title: {
+      de: 'Angebotsvergleich & Nutzwertanalyse: Enterprise Backup-NAS (64 TB)',
+      en: 'Vendor Comparison & Weighted Scoring: Enterprise Backup NAS (64 TB)',
+    },
+    briefing: {
+      de: 'Zur Umsetzung der 3-2-1-1-0-Backup-Regel vergleicht die IT zwei 64-TB-Backup-NAS-Systeme. Berechnen Sie alle gewichteten Teilnutzwerte, bilden Sie die Gesamtnutzwerte und wählen Sie den optimalen Anbieter.',
+      en: 'To implement the 3-2-1-1-0 backup rule, IT is comparing two 64 TB backup NAS appliances. Compute weighted scores, totals, and select the winning vendor.',
+    },
+    vendorA: 'WeserStorage Vault',
+    vendorASubtitle: {
+      de: '9.800 € netto · WORM/Immutable Snapshots · 10GbE Dual',
+      en: '€9,800 net · WORM/Immutable snapshots · Dual 10GbE',
+    },
+    vendorB: 'KüstenData Basic',
+    vendorBSubtitle: {
+      de: '7.900 € netto · Standard-Snapshots · 2,5GbE',
+      en: '€7,900 net · Standard snapshots · 2.5GbE',
+    },
+    criteria: [
+      {
+        id: 'c_sec',
+        label: { de: 'Ransomware-Schutz (Immutable / WORM)', en: 'Ransomware Defense (Immutable / WORM)' },
+        weightPercent: 40,
+        scoreA: 9,
+        scoreB: 6,
+      },
+      {
+        id: 'c_cost',
+        label: { de: 'Anschaffungskosten & Stromverbrauch', en: 'Acquisition Cost & Power Draw' },
+        weightPercent: 30,
+        scoreA: 7,
+        scoreB: 9,
+      },
+      {
+        id: 'c_speed',
+        label: { de: 'Netzwerkdurchsatz & Restore-Zeit (RTO)', en: 'Throughput & Restore Speed (RTO)' },
+        weightPercent: 20,
+        scoreA: 8,
+        scoreB: 7,
+      },
+      {
+        id: 'c_support',
+        label: { de: 'Support & 24h-Ersatzteilservice', en: 'Support & 24h Spare Parts' },
+        weightPercent: 10,
+        scoreA: 9,
+        scoreB: 6,
+      },
+    ],
+    decisionNote: {
+      de: 'WeserStorage Vault erreicht mit 8,2 gegenüber 7,1 Punkten den deutlich höheren Gesamtnutzwert, insbesondere dank unveränderlicher WORM-Snapshots (40 % Gewicht) und schnellem 10GbE-Restore.',
+      en: 'WeserStorage Vault wins clearly (8.2 vs. 7.1), driven by immutable WORM ransomware protection (40% weight) and faster 10GbE restores.',
+    },
+  },
+  {
+    id: 'nwa_ap1_voip_cloud',
+    examPart: 'AP1',
+    title: {
+      de: 'Angebotsvergleich & Nutzwertanalyse: Cloud-Telefonanlage (45 Nebenstellen)',
+      en: 'Vendor Comparison & Weighted Scoring: Cloud PBX (45 Extensions)',
+    },
+    briefing: {
+      de: 'Die bestehende TK-Anlage wird durch eine DSGVO-konforme Cloud-VoIP-Lösung ersetzt. Ermitteln Sie die gewichteten Teilnutzwerte beider Anbieter, die Gesamtsummen und den Vergabesieger.',
+      en: 'The legacy PBX is being replaced by a GDPR-compliant cloud VoIP system. Calculate weighted partial scores, totals, and select the winning vendor.',
+    },
+    vendorA: 'OldenTel Cloud',
+    vendorASubtitle: {
+      de: '4,90 €/User/Monat · EU-Hosting · Basis-Support',
+      en: '€4.90/user/mo · EU hosting · Basic support',
+    },
+    vendorB: 'NordVoice Business',
+    vendorBSubtitle: {
+      de: '6,20 €/User/Monat · ISO-27001 DE-RZ · 99,99 % SLA',
+      en: '€6.20/user/mo · ISO-27001 DE datacenter · 99.99% SLA',
+    },
+    criteria: [
+      {
+        id: 'c_price',
+        label: { de: 'Monatliche Lizenzkosten (3 Jahre)', en: 'Monthly License Cost (3 Years)' },
+        weightPercent: 30,
+        scoreA: 8,
+        scoreB: 7,
+      },
+      {
+        id: 'c_dsgvo',
+        label: { de: 'Datenschutz (DSGVO / ISO 27001 / AVV)', en: 'Privacy (GDPR / ISO 27001 / DPA)' },
+        weightPercent: 30,
+        scoreA: 6,
+        scoreB: 9,
+      },
+      {
+        id: 'c_teams',
+        label: { de: 'Softphone-, Teams- & CRM-Integration', en: 'Softphone, Teams & CRM Integration' },
+        weightPercent: 20,
+        scoreA: 7,
+        scoreB: 9,
+      },
+      {
+        id: 'c_sla',
+        label: { de: 'Verfügbarkeit (SLA) & Notfall-Routing', en: 'Availability (SLA) & Failover Routing' },
+        weightPercent: 20,
+        scoreA: 7,
+        scoreB: 8,
+      },
+    ],
+    decisionNote: {
+      de: 'NordVoice Business gewinnt den Vergleich klar (8,2 vs. 7,0 Punkte) dank zertifiziertem Rechenzentrum in Deutschland, voller DSGVO-/ISO-27001-Compliance und überlegener CRM-/Teams-Integration.',
+      en: 'NordVoice Business wins clearly (8.2 vs. 7.0) thanks to ISO-27001 German data center hosting, strong GDPR compliance, and superior CRM/Teams integration.',
+    },
   },
 ];
 

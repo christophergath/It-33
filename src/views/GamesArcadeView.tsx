@@ -7,6 +7,7 @@ import {
   Joystick,
   Layers,
   Network,
+  Rocket,
   Sparkles,
   Trophy,
   Zap,
@@ -34,6 +35,7 @@ const GAME_ICONS: Record<ArcadeGameId, ComponentType<{ className?: string }>> = 
   'binary-drop': Binary,
   'packet-breakout': Layers,
   'sql-kitchen': ChefHat,
+  'bit-runner': Rocket,
 };
 
 export function GamesArcadeView() {
@@ -75,8 +77,8 @@ export function GamesArcadeView() {
         title="Games Arcade"
         subtitle={
           isDe
-            ? '6 spielerische IT-Lernspiele — Highscores und XP zählen direkt ins Profil.'
-            : '6 playful IT learning games — highscores and XP sync directly to your profile.'
+            ? '7 spielerische IT-Lernspiele — Highscores und XP zählen direkt ins Profil.'
+            : '7 playful IT learning games — highscores and XP sync directly to your profile.'
         }
         meta={
           <span className="font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums">

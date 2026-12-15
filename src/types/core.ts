@@ -57,7 +57,8 @@ export type AppView =
   | 'arcade-subnet-snake'
   | 'arcade-binary-drop'
   | 'arcade-packet-breakout'
-  | 'arcade-sql-kitchen';
+  | 'arcade-sql-kitchen'
+  | 'arcade-bit-runner';
 
 export type ArcadeGameId =
   | 'osi-clicker'
@@ -65,19 +66,27 @@ export type ArcadeGameId =
   | 'subnet-snake'
   | 'binary-drop'
   | 'packet-breakout'
-  | 'sql-kitchen';
+  | 'sql-kitchen'
+  | 'bit-runner';
 
 export interface OsiClickerSaveState {
   bytes: number;
   totalBytes: number;
+  runBytes?: number; // Bytes earned in current Overclock run (resets cleanly on Prestige)
   totalClicks: number;
   generators: Record<number, number>; // OSI Layer 1..7 -> owned count
   unlockedLayers: number[]; // OSI Layers unlocked via sorting challenges
   solvedChallenges: number;
   overclockLevel: number;
+  overclockCores?: number; // Spendable prestige currency earned on Overclock
+  prestigeNodes?: string[]; // Permanently unlocked Overclock skill-tree node IDs
   purchasedUpgrades: string[]; // Bought OSI power-up & gadget IDs
+  unlockedAchievements?: string[]; // Unlocked OSI Clicker milestone achievement IDs
   incidentsResolved: number; // Solved comedy datacenter incidents
   bestCombo: number; // Peak click combo fever reached
+  totalCrits?: number; // Lifetime critical / mega-critical strikes landed
+  goldenCaught?: number; // Lifetime flying special packets caught
+  skillsUsed?: number; // Lifetime active tactical skills triggered
   lastSavedAt: number; // Epoch ms for capped offline production
 }
 

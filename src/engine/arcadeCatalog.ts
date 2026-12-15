@@ -21,6 +21,7 @@ export const ALL_ARCADE_GAME_IDS: ArcadeGameId[] = [
   'binary-drop',
   'packet-breakout',
   'sql-kitchen',
+  'bit-runner',
 ];
 
 export const ARCADE_GAMES: ArcadeGameMeta[] = [
@@ -103,20 +104,40 @@ export const ARCADE_GAMES: ArcadeGameMeta[] = [
     category: 'relaxed',
     accentHex: '#EAB308',
   },
+  {
+    id: 'bit-runner',
+    view: 'arcade-bit-runner',
+    num: '07',
+    title: { de: 'Bit Runner 3D', en: 'Bit Runner 3D' },
+    tagline: {
+      de: 'Rase auf dem Hoverboard durch 4 digitale 3D-Welten, sprenge IT-Holotore & zünde Jetpack-Power-Ups',
+      en: 'Hoverboard through 4 digital 3D worlds, shatter IT holo-gates & fire Jetpack power-ups',
+    },
+    topic: { de: '3D Runner · Ports · OSI', en: '3D Runner · Ports · OSI' },
+    category: 'action',
+    accentHex: '#06B6D4',
+  },
 ];
 
 export function createDefaultOsiClickerState(): OsiClickerSaveState {
   return {
     bytes: 0,
     totalBytes: 0,
+    runBytes: 0,
     totalClicks: 0,
     generators: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0 },
     unlockedLayers: [1],
     solvedChallenges: 0,
     overclockLevel: 0,
+    overclockCores: 0,
+    prestigeNodes: [],
     purchasedUpgrades: [],
+    unlockedAchievements: [],
     incidentsResolved: 0,
     bestCombo: 0,
+    totalCrits: 0,
+    goldenCaught: 0,
+    skillsUsed: 0,
     lastSavedAt: 0,
   };
 }
@@ -131,5 +152,7 @@ export function formatBytesCompact(bytes: number): string {
   if (bytes < 1_000_000) return `${(bytes / 1000).toFixed(1)} KB`;
   if (bytes < 1_000_000_000) return `${(bytes / 1_000_000).toFixed(2)} MB`;
   if (bytes < 1_000_000_000_000) return `${(bytes / 1_000_000_000).toFixed(2)} GB`;
-  return `${(bytes / 1_000_000_000_000).toFixed(2)} TB`;
+  if (bytes < 1_000_000_000_000_000) return `${(bytes / 1_000_000_000_000).toFixed(2)} TB`;
+  if (bytes < 1_000_000_000_000_000_000) return `${(bytes / 1_000_000_000_000_000).toFixed(2)} PB`;
+  return `${(bytes / 1_000_000_000_000_000_000).toFixed(2)} EB`;
 }

@@ -1,13 +1,16 @@
 import type { LocalizedText, OsiClickerSaveState } from '../types/core';
 
 // ============================================================================
-// OSI COOKIE CLICKER 2.0 — GENERATORS, 28 POWER-UPS, 52 OSI CARDS,
-// 48 COMEDY TICKER HEADLINES, 14 INCIDENT EVENTS & DETERMINISTIC MATH ENGINE
+// OSI COOKIE CLICKER 3.0 — 7 GENERATORS, 40 POWER-UPS, 18 ACHIEVEMENTS,
+// 8 PRESTIGE SKILL NODES, 3 ACTIVE SKILLS, 4 SPECIAL COMETS, 52 OSI CARDS
 // ============================================================================
 
 export type OsiLayerNum = 1 | 2 | 3 | 4 | 5 | 6 | 7;
-export type OsiBuyMode = '1' | '10' | 'max';
-export type OsiUpgradeCategory = 'click' | 'layer' | 'synergy';
+export type OsiBuyMode = '1' | '10' | '25' | 'max';
+export type OsiUpgradeCategory = 'click' | 'layer' | 'synergy' | 'skill';
+export type OsiSpecialCometKind = 'golden' | 'clickstorm' | 'jackpot' | 'glitch';
+export type OsiSkillId = 'packet_burst' | 'syn_storm' | 'emergency_hotfix';
+export type OsiPrestigeBranch = 'headstart' | 'power' | 'automation';
 
 export interface OsiGeneratorDef {
   layer: OsiLayerNum;
@@ -516,9 +519,449 @@ export const OSI_UPGRADES: OsiUpgradeDef[] = [
     minTotalBytes: 350000,
     accent: '#8B5CF6',
   },
+
+  // --- TIER-3 LAYER EVOLUTION POWER-UPS (7 — L1..L7 @ 30 OWNED) ---
+  {
+    id: 'up_l1_laser_backbone',
+    category: 'layer',
+    layerTarget: 1,
+    minLayerOwned: 30,
+    name: { de: 'Terabit-Laser-Backbone', en: 'Terabit Laser Backbone' },
+    effectText: { de: 'L1 Kupfer-Repeater ×4', en: 'L1 Copper Repeaters ×4' },
+    joke: {
+      de: 'Schießt DWDM-Lichtpulse mit 400G direkt durch den Serverschrank.',
+      en: 'Blasts 400G DWDM light beams straight across the rack.',
+    },
+    cost: 48000,
+    accent: '#64748B',
+  },
+  {
+    id: 'up_l2_mlag_fabric',
+    category: 'layer',
+    layerTarget: 2,
+    minLayerOwned: 30,
+    name: { de: 'Spine-Leaf MLAG-Fabric', en: 'Spine-Leaf MLAG Fabric' },
+    effectText: { de: 'L2 Switch-Farm ×4', en: 'L2 Switch Farm ×4' },
+    joke: {
+      de: 'Jeder Switch kennt jetzt die MAC-Adresse des Nachbarn im Schlaf.',
+      en: 'Every switch now memorizes every neighbor MAC in its sleep.',
+    },
+    cost: 280000,
+    accent: '#0EA5E9',
+  },
+  {
+    id: 'up_l3_anycast_grid',
+    category: 'layer',
+    layerTarget: 3,
+    minLayerOwned: 30,
+    name: { de: 'Globales Anycast-Mesh', en: 'Global Anycast Mesh' },
+    effectText: { de: 'L3 Core-Router ×4', en: 'L3 Core Routers ×4' },
+    joke: {
+      de: 'Antwortet dem Paket, bevor es überhaupt losgeschickt wurde.',
+      en: 'Replies to the packet before it even left the NIC.',
+    },
+    cost: 1650000,
+    accent: '#10B981',
+  },
+  {
+    id: 'up_l4_mptcp_turbo',
+    category: 'layer',
+    layerTarget: 4,
+    minLayerOwned: 30,
+    name: { de: 'Multipath-TCP Autobahn', en: 'Multipath-TCP Autobahn' },
+    effectText: { de: 'L4 Turbo-Muxer ×4', en: 'L4 Turbo Muxers ×4' },
+    joke: {
+      de: 'Alle 65.535 Ports gleichzeitig auf der linken Spur.',
+      en: 'All 65,535 ports cruising flat-out in the fast lane.',
+    },
+    cost: 7800000,
+    accent: '#F59E0B',
+  },
+  {
+    id: 'up_l5_zero_drop_mesh',
+    category: 'layer',
+    layerTarget: 5,
+    minLayerOwned: 30,
+    name: { de: 'Zero-Drop-Session-Cluster', en: 'Zero-Drop Session Cluster' },
+    effectText: { de: 'L5 Session-Broker ×4', en: 'L5 Session Brokers ×4' },
+    joke: {
+      de: 'Überlebt selbst den berüchtigten Bagger vor dem Rechenzentrum.',
+      en: 'Survives even the legendary datacenter parking-lot backhoe.',
+    },
+    cost: 34000000,
+    accent: '#F97316',
+  },
+  {
+    id: 'up_l6_quantum_pqc',
+    category: 'layer',
+    layerTarget: 6,
+    minLayerOwned: 30,
+    name: { de: 'Post-Quanten-Krypto-Kern', en: 'Post-Quantum Crypto Core' },
+    effectText: { de: 'L6 Krypto-Engine ×4', en: 'L6 Crypto Engines ×4' },
+    joke: {
+      de: 'Gitter-Kryptografie so sicher, dass selbst Quantencomputer weinen.',
+      en: 'Lattice cryptography so tight even quantum computers shed a tear.',
+    },
+    cost: 155000000,
+    accent: '#EC4899',
+  },
+  {
+    id: 'up_l7_edge_singularity',
+    category: 'layer',
+    layerTarget: 7,
+    minLayerOwned: 30,
+    name: { de: 'Hyperscale Edge-Singularität', en: 'Hyperscale Edge Singularity' },
+    effectText: { de: 'L7 Cloud-Nodes ×4', en: 'L7 Cloud Nodes ×4' },
+    joke: {
+      de: 'Deine Cloud hostet jetzt offiziell die Clouds anderer Clouds.',
+      en: 'Your cloud now officially hosts other clouds’ clouds.',
+    },
+    cost: 680000000,
+    accent: '#8B5CF6',
+  },
+
+  // --- ACTIVE SKILL & ENDGAME SYNERGY POWER-UPS (5) ---
+  {
+    id: 'up_skill_burst_overvolt',
+    category: 'skill',
+    name: { de: 'Burst-Kondensator (Skill 1)', en: 'Burst Capacitor (Skill 1)' },
+    effectText: { de: 'Packet Burst ×3 → ×5 & +4s Dauer', en: 'Packet Burst ×3 → ×5 & +4s duration' },
+    joke: {
+      de: 'Schaltet den Kern kurzfristig auf „Prüfungstag-Adrenalin“.',
+      en: 'Switches the core briefly into exam-day adrenaline mode.',
+    },
+    cost: 3600,
+    minTotalBytes: 1800,
+    accent: '#38BDF8',
+  },
+  {
+    id: 'up_skill_storm_barrage',
+    category: 'skill',
+    name: { de: 'SYN-Salven-Verstärker (Skill 2)', en: 'SYN Barrage Amplifier (Skill 2)' },
+    effectText: { de: 'SYN-Storm feuert 20 Crit-Blitze statt 12', en: 'SYN Storm fires 20 Crit bolts instead of 12' },
+    joke: {
+      de: 'Das IDS gibt auf und applaudiert dem Durchsatz.',
+      en: 'The IDS gives up and starts applauding the throughput.',
+    },
+    cost: 32000,
+    minTotalBytes: 16000,
+    accent: '#E879F9',
+  },
+  {
+    id: 'up_rack_liquid_cool',
+    category: 'synergy',
+    name: { de: 'Kryo-Kühlmittel-Kreislauf', en: 'Cryo Coolant Loop' },
+    effectText: { de: '+35 % Kühlmittel-Bonus & Rack-Hotspots ×2', en: '+35% Coolant Bonus & Rack Hotspots ×2' },
+    joke: {
+      de: 'Pumpt leuchtende Kühlflüssigkeit direkt durch alle 7 OSI-Bays.',
+      en: 'Pumps glowing cryo-coolant straight through all 7 OSI bays.',
+    },
+    cost: 44000,
+    minTotalBytes: 18000,
+    accent: '#06B6D4',
+  },
+  {
+    id: 'up_skill_hotfix_turbo',
+    category: 'skill',
+    name: { de: 'DevOps-Automatik (Skill 3)', en: 'DevOps Auto-Pipeline (Skill 3)' },
+    effectText: { de: 'Hotfix zündet 15s Boost & -20 % Skill-CD', en: 'Hotfix triggers 15s boost & -20% skill CD' },
+    joke: {
+      de: 'Deployt den Fix, bevor der Anrufer die Hotline-Nummer wählt.',
+      en: 'Deploys the patch before the caller even dials the hotline.',
+    },
+    cost: 135000,
+    minTotalBytes: 65000,
+    accent: '#10B981',
+  },
+  {
+    id: 'up_plasma_capacitor',
+    category: 'click',
+    name: { de: 'Plasma-Klick-Kondensator', en: 'Plasma Click Capacitor' },
+    effectText: { de: '+5 % Mega-Crit (×24) & +12 % BPS/Klick', en: '+5% Mega-Crit (×24) & +12% BPS/Click' },
+    joke: {
+      de: 'Jeder Mausklick erzeugt ein messbares Magnetfeld im Büro.',
+      en: 'Every mouse click now generates a measurable magnetic field.',
+    },
+    cost: 520000,
+    minTotalBytes: 240000,
+    accent: '#A855F7',
+  },
 ];
 
 export const VALID_OSI_UPGRADE_IDS = new Set(OSI_UPGRADES.map((u) => u.id));
+
+// ============================================================================
+// 3 ACTIVE TACTICAL SKILLS (KEYS 1, 2, 3)
+// ============================================================================
+
+export interface OsiActiveSkillDef {
+  id: OsiSkillId;
+  hotkey: '1' | '2' | '3';
+  name: LocalizedText;
+  shortDesc: LocalizedText;
+  baseCooldownSec: number;
+  accent: string;
+}
+
+export const OSI_ACTIVE_SKILLS: OsiActiveSkillDef[] = [
+  {
+    id: 'packet_burst',
+    hotkey: '1',
+    name: { de: 'Packet Burst', en: 'Packet Burst' },
+    shortDesc: { de: '10s ×3 Klickkraft & 100 % Crits', en: '10s ×3 Click Power & 100% Crits' },
+    baseCooldownSec: 35,
+    accent: '#38BDF8',
+  },
+  {
+    id: 'syn_storm',
+    hotkey: '2',
+    name: { de: 'SYN-Flood Storm', en: 'SYN-Flood Storm' },
+    shortDesc: { de: '12 Plasma-Blitze direkt in den Kern', en: '12 Plasma bolts straight into the core' },
+    baseCooldownSec: 45,
+    accent: '#E879F9',
+  },
+  {
+    id: 'emergency_hotfix',
+    hotkey: '3',
+    name: { de: 'Emergency Hotfix', en: 'Emergency Hotfix' },
+    shortDesc: { de: 'Sofort-Patch oder 8s ×7 Mini-Boost', en: 'Instant patch or 8s ×7 Mini-Boost' },
+    baseCooldownSec: 60,
+    accent: '#10B981',
+  },
+];
+
+// ============================================================================
+// 8 OVERCLOCK PRESTIGE SKILL-TREE NODES
+// ============================================================================
+
+export interface OsiPrestigeNodeDef {
+  id: string;
+  branch: OsiPrestigeBranch;
+  name: LocalizedText;
+  effect: LocalizedText;
+  costCores: number;
+  requires?: string;
+  accent: string;
+}
+
+export const OSI_PRESTIGE_NODES: OsiPrestigeNodeDef[] = [
+  {
+    id: 'oc_starter_rack',
+    branch: 'headstart',
+    name: { de: 'Starter-Rack-Cluster', en: 'Starter Rack Cluster' },
+    effect: { de: 'Jeder Run startet mit 5× L1 Repeater & 150 B', en: 'Start every run with 5× L1 Repeaters & 150 B' },
+    costCores: 1,
+    accent: '#38BDF8',
+  },
+  {
+    id: 'oc_auto_layer2',
+    branch: 'headstart',
+    name: { de: 'Pre-Patched Switch-Farm', en: 'Pre-Patched Switch Farm' },
+    effect: { de: 'Layer 2 ab Run-Start sofort freigeschaltet', en: 'Layer 2 unlocked immediately at run start' },
+    costCores: 2,
+    requires: 'oc_starter_rack',
+    accent: '#0EA5E9',
+  },
+  {
+    id: 'oc_crit_matrix',
+    branch: 'power',
+    name: { de: 'Quanten-Crit-Matrix', en: 'Quantum Crit Matrix' },
+    effect: { de: 'Dauerhaft +8 % Crit-Chance & +3 % Mega-Crit', en: 'Permanent +8% Crit & +3% Mega-Crit chance' },
+    costCores: 2,
+    accent: '#E879F9',
+  },
+  {
+    id: 'oc_coolant_surge',
+    branch: 'power',
+    name: { de: 'Plasma-Kühlmittel-Boost', en: 'Plasma Coolant Surge' },
+    effect: { de: 'Erfolgs-Kühlmittel-Bonus dauerhaft +50 % stärker', en: 'Achievement Coolant bonus permanently +50% stronger' },
+    costCores: 2,
+    accent: '#06B6D4',
+  },
+  {
+    id: 'oc_hyper_architect',
+    branch: 'power',
+    name: { de: 'Hyper-Architekt', en: 'Hyper Architect' },
+    effect: { de: '+100 % statt +50 % Basis-Power je Overclock-Stufe', en: '+100% instead of +50% base power per Overclock tier' },
+    costCores: 4,
+    requires: 'oc_crit_matrix',
+    accent: '#F59E0B',
+  },
+  {
+    id: 'oc_skill_overdrive',
+    branch: 'automation',
+    name: { de: 'Taktik-Übertaktung', en: 'Tactical Overclock' },
+    effect: { de: '-30 % Abklingzeit auf alle 3 aktiven Skills', en: '-30% cooldown on all 3 active tactical skills' },
+    costCores: 2,
+    accent: '#10B981',
+  },
+  {
+    id: 'oc_comet_magnet',
+    branch: 'automation',
+    name: { de: 'Kometen-Magnet', en: 'Comet Magnet' },
+    effect: { de: 'Special-Pakete 35 % häufiger & +40 % Event-Ertrag', en: 'Special packets 35% more frequent & +40% event payout' },
+    costCores: 3,
+    requires: 'oc_skill_overdrive',
+    accent: '#FACC15',
+  },
+  {
+    id: 'oc_ups_8h',
+    branch: 'automation',
+    name: { de: 'Redundante 8h-USV', en: 'Redundant 8h UPS' },
+    effect: { de: 'Offline-Produktion bis 8 Std. bei 75 % Leistung', en: 'Offline production up to 8h at 75% efficiency' },
+    costCores: 2,
+    accent: '#8B5CF6',
+  },
+];
+
+export const VALID_OSI_PRESTIGE_NODE_IDS = new Set(OSI_PRESTIGE_NODES.map((n) => n.id));
+
+// ============================================================================
+// 18 MILESTONE ACHIEVEMENTS (DRIVE THE VISIBLE COOLANT MULTIPLIER)
+// ============================================================================
+
+export interface OsiClickerAchievementDef {
+  id: string;
+  name: LocalizedText;
+  requirement: LocalizedText;
+  accent: string;
+  check: (s: OsiClickerSaveState) => boolean;
+}
+
+function sumOwnedGenerators(s: OsiClickerSaveState): number {
+  return Object.values(s.generators ?? {}).reduce((acc, n) => acc + Math.max(0, n || 0), 0);
+}
+
+export const OSI_CLICKER_ACHIEVEMENTS: OsiClickerAchievementDef[] = [
+  {
+    id: 'ach_first_packet',
+    name: { de: 'Erster Ping', en: 'First Ping' },
+    requirement: { de: '10 Klicks auf den OSI-Reaktor', en: '10 clicks on the OSI Reactor' },
+    accent: '#38BDF8',
+    check: (s) => s.totalClicks >= 10,
+  },
+  {
+    id: 'ach_click_maniac',
+    name: { de: 'Switch-Akrobat', en: 'Switch Acrobat' },
+    requirement: { de: '250 Reaktor-Klicks gesamt', en: '250 total reactor clicks' },
+    accent: '#38BDF8',
+    check: (s) => s.totalClicks >= 250,
+  },
+  {
+    id: 'ach_click_legend',
+    name: { de: '100-Gbit-Zeigefinger', en: '100-Gbit Index Finger' },
+    requirement: { de: '1.500 Reaktor-Klicks gesamt', en: '1,500 total reactor clicks' },
+    accent: '#0EA5E9',
+    check: (s) => s.totalClicks >= 1500,
+  },
+  {
+    id: 'ach_kb_club',
+    name: { de: 'Kilobyte-Club', en: 'Kilobyte Club' },
+    requirement: { de: '1 KB Gesamt-Datenvolumen', en: '1 KB total lifetime bytes' },
+    accent: '#10B981',
+    check: (s) => s.totalBytes >= 1_000,
+  },
+  {
+    id: 'ach_mb_datacenter',
+    name: { de: 'Megabyte-Rechenzentrum', en: 'Megabyte Datacenter' },
+    requirement: { de: '1 MB Gesamt-Datenvolumen', en: '1 MB total lifetime bytes' },
+    accent: '#10B981',
+    check: (s) => s.totalBytes >= 1_000_000,
+  },
+  {
+    id: 'ach_gb_hyperscale',
+    name: { de: 'Gigabyte-Hyperscaler', en: 'Gigabyte Hyperscaler' },
+    requirement: { de: '1 GB Gesamt-Datenvolumen', en: '1 GB total lifetime bytes' },
+    accent: '#F59E0B',
+    check: (s) => s.totalBytes >= 1_000_000_000,
+  },
+  {
+    id: 'ach_layer_3',
+    name: { de: 'Routing-Meister', en: 'Routing Master' },
+    requirement: { de: 'OSI Layer 3 freischalten', en: 'Unlock OSI Layer 3' },
+    accent: '#10B981',
+    check: (s) => s.unlockedLayers.includes(3),
+  },
+  {
+    id: 'ach_layer_5',
+    name: { de: 'Sitzungs-Architekt', en: 'Session Architect' },
+    requirement: { de: 'OSI Layer 5 freischalten', en: 'Unlock OSI Layer 5' },
+    accent: '#F97316',
+    check: (s) => s.unlockedLayers.includes(5),
+  },
+  {
+    id: 'ach_full_stack',
+    name: { de: 'Vollständiger OSI-Stack', en: 'Full 7-Layer Stack' },
+    requirement: { de: 'Alle 7 OSI-Schichten online', en: 'All 7 OSI layers online' },
+    accent: '#8B5CF6',
+    check: (s) => s.unlockedLayers.includes(7),
+  },
+  {
+    id: 'ach_rack_builder',
+    name: { de: 'Rack-Monteur', en: 'Rack Builder' },
+    requirement: { de: '25 Generatoren gleichzeitig im Rack', en: 'Own 25 generators simultaneously' },
+    accent: '#06B6D4',
+    check: (s) => sumOwnedGenerators(s) >= 25,
+  },
+  {
+    id: 'ach_rack_architect',
+    name: { de: 'Rechenzentrums-Chef', en: 'Datacenter Director' },
+    requirement: { de: '100 Generatoren gleichzeitig im Rack', en: 'Own 100 generators simultaneously' },
+    accent: '#8B5CF6',
+    check: (s) => sumOwnedGenerators(s) >= 100,
+  },
+  {
+    id: 'ach_upgrade_collector',
+    name: { de: 'Hardware-Nerd', en: 'Hardware Enthusiast' },
+    requirement: { de: '10 Power-Ups in einem Run', en: 'Buy 10 power-ups in a run' },
+    accent: '#F59E0B',
+    check: (s) => (s.purchasedUpgrades?.length ?? 0) >= 10,
+  },
+  {
+    id: 'ach_upgrade_tycoon',
+    name: { de: 'Upgrade-Imperium', en: 'Upgrade Empire' },
+    requirement: { de: '25 Power-Ups in einem Run', en: 'Buy 25 power-ups in a run' },
+    accent: '#EC4899',
+    check: (s) => (s.purchasedUpgrades?.length ?? 0) >= 25,
+  },
+  {
+    id: 'ach_combo_fever',
+    name: { de: 'Overheat Fever', en: 'Overheat Fever' },
+    requirement: { de: 'Combo-Serie von 50 erreichen', en: 'Reach a 50 click combo streak' },
+    accent: '#E879F9',
+    check: (s) => (s.bestCombo ?? 0) >= 50,
+  },
+  {
+    id: 'ach_crit_master',
+    name: { de: 'Volltreffer-Admin', en: 'Critical Strike Admin' },
+    requirement: { de: '30 Crit-Treffer landen', en: 'Land 30 critical strikes' },
+    accent: '#FACC15',
+    check: (s) => (s.totalCrits ?? 0) >= 30,
+  },
+  {
+    id: 'ach_comet_hunter',
+    name: { de: 'Kometen-Jäger', en: 'Comet Hunter' },
+    requirement: { de: '5 fliegende Special-Pakete fangen', en: 'Catch 5 flying special packets' },
+    accent: '#FACC15',
+    check: (s) => (s.goldenCaught ?? 0) >= 5,
+  },
+  {
+    id: 'ach_incident_hero',
+    name: { de: 'Notdienst-Legende', en: 'On-Call Legend' },
+    requirement: { de: '5 Rechenzentrums-Pannen lösen', en: 'Resolve 5 datacenter incidents' },
+    accent: '#10B981',
+    check: (s) => (s.incidentsResolved ?? 0) >= 5,
+  },
+  {
+    id: 'ach_overclock_ascend',
+    name: { de: 'Erster Overclock', en: 'First Overclock' },
+    requirement: { de: 'Erstes Prestige-Overclock auslösen', en: 'Trigger your first Overclock prestige' },
+    accent: '#F97316',
+    check: (s) => s.overclockLevel >= 1,
+  },
+];
+
+export const VALID_OSI_ACHIEVEMENT_IDS = new Set(OSI_CLICKER_ACHIEVEMENTS.map((a) => a.id));
 
 // ============================================================================
 // 52 IHK-GRADE OSI SORTING CHALLENGES (ALL 7 LAYERS BALANCED)
@@ -835,12 +1278,13 @@ export function computeBulkGeneratorPurchase(
     return { count: 1, totalCost: getOsiGeneratorCost(layer, safeOwned) };
   }
 
-  if (mode === '10') {
+  if (mode === '10' || mode === '25') {
+    const qty = mode === '25' ? 25 : 10;
     let totalCost = 0;
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < qty; i++) {
       totalCost += getOsiGeneratorCost(layer, safeOwned + i);
     }
-    return { count: 10, totalCost };
+    return { count: qty, totalCost };
   }
 
   // mode === 'max': buy as many as affordable (at least quote 1 if unaffordable)
@@ -863,41 +1307,86 @@ export function hasOsiUpgrade(state: OsiClickerSaveState, upgradeId: string): bo
   return Array.isArray(state.purchasedUpgrades) && state.purchasedUpgrades.includes(upgradeId);
 }
 
+export function hasPrestigeNode(state: OsiClickerSaveState, nodeId: string): boolean {
+  return Array.isArray(state.prestigeNodes) && state.prestigeNodes.includes(nodeId);
+}
+
+/**
+ * Effective run bytes: before the first Overclock, legacy saves or test snapshots that only
+ * set `totalBytes` still work seamlessly. Once overclocked (`overclockLevel >= 1`), `runBytes`
+ * strictly tracks the current prestige run so L2–L7 and upgrades are earned cleanly again.
+ */
+export function getEffectiveRunBytes(state: OsiClickerSaveState): number {
+  const rb = typeof state.runBytes === 'number' && Number.isFinite(state.runBytes) ? state.runBytes : undefined;
+  if (state.overclockLevel > 0) {
+    return Math.max(0, rb ?? 0);
+  }
+  return Math.max(0, rb ?? 0, state.totalBytes ?? 0);
+}
+
+export function evaluateOsiAchievements(state: OsiClickerSaveState): string[] {
+  const existing = new Set(state.unlockedAchievements ?? []);
+  const newlyUnlocked: string[] = [];
+  for (const ach of OSI_CLICKER_ACHIEVEMENTS) {
+    if (!existing.has(ach.id) && ach.check(state)) {
+      newlyUnlocked.push(ach.id);
+    }
+  }
+  return newlyUnlocked;
+}
+
+export function getCoolantMultiplier(state: OsiClickerSaveState): number {
+  const count = state.unlockedAchievements?.length ?? 0;
+  if (count <= 0) return 1;
+  const perAch = hasPrestigeNode(state, 'oc_coolant_surge') ? 0.045 : 0.03;
+  const cryoMult = hasOsiUpgrade(state, 'up_rack_liquid_cool') ? 1.35 : 1;
+  return 1 + count * perAch * cryoMult;
+}
+
 export function getLayerUpgradeMultiplier(state: OsiClickerSaveState, layer: number): number {
   let mult = 1;
   if (layer === 1) {
     if (hasOsiUpgrade(state, 'up_l1_zipties')) mult *= 2;
     if (hasOsiUpgrade(state, 'up_l1_fiber')) mult *= 3;
+    if (hasOsiUpgrade(state, 'up_l1_laser_backbone')) mult *= 4;
   } else if (layer === 2) {
     if (hasOsiUpgrade(state, 'up_l2_stp')) mult *= 2;
     if (hasOsiUpgrade(state, 'up_l2_jumbo')) mult *= 3;
+    if (hasOsiUpgrade(state, 'up_l2_mlag_fabric')) mult *= 4;
   } else if (layer === 3) {
     if (hasOsiUpgrade(state, 'up_l3_ospf')) mult *= 2;
     if (hasOsiUpgrade(state, 'up_l3_ipv6')) mult *= 3;
+    if (hasOsiUpgrade(state, 'up_l3_anycast_grid')) mult *= 4;
   } else if (layer === 4) {
     if (hasOsiUpgrade(state, 'up_l4_synack')) mult *= 2;
     if (hasOsiUpgrade(state, 'up_l4_quic')) mult *= 3;
+    if (hasOsiUpgrade(state, 'up_l4_mptcp_turbo')) mult *= 4;
   } else if (layer === 5) {
     if (hasOsiUpgrade(state, 'up_l5_checkpoint')) mult *= 2;
     if (hasOsiUpgrade(state, 'up_l5_rpc_immortal')) mult *= 3;
+    if (hasOsiUpgrade(state, 'up_l5_zero_drop_mesh')) mult *= 4;
   } else if (layer === 6) {
     if (hasOsiUpgrade(state, 'up_l6_aes_ni')) mult *= 2;
     if (hasOsiUpgrade(state, 'up_l6_brotli')) mult *= 3;
+    if (hasOsiUpgrade(state, 'up_l6_quantum_pqc')) mult *= 4;
   } else if (layer === 7) {
     if (hasOsiUpgrade(state, 'up_l7_dns_speed')) mult *= 2;
     if (hasOsiUpgrade(state, 'up_l7_k8s')) mult *= 3;
+    if (hasOsiUpgrade(state, 'up_l7_edge_singularity')) mult *= 4;
   }
   return mult;
 }
 
 export function getGlobalBpsMultiplier(state: OsiClickerSaveState): number {
-  const overclockMult = 1 + state.overclockLevel * 0.5;
+  const ocStep = hasPrestigeNode(state, 'oc_hyper_architect') ? 1.0 : 0.5;
+  const overclockMult = 1 + state.overclockLevel * ocStep;
   const challengeBonus = 1 + Math.min(2.5, state.solvedChallenges * 0.05);
   const dualWanMult = hasOsiUpgrade(state, 'up_dual_wan')
     ? 1 + (state.unlockedLayers?.length ?? 1) * 0.1
     : 1;
   const shieldMult = hasOsiUpgrade(state, 'up_layer8_shield') ? 1.3 : 1;
-  return overclockMult * challengeBonus * dualWanMult * shieldMult;
+  const coolantMult = getCoolantMultiplier(state);
+  return overclockMult * challengeBonus * dualWanMult * shieldMult * coolantMult;
 }
 
 export function computeOsiLayerBps(state: OsiClickerSaveState, layer: number): number {
@@ -933,13 +1422,28 @@ export interface OsiComputedStats {
   goldenIntervalScale: number;
   eventRewardMult: number;
   feverGainMult: number;
+  comboGraceMs: number;
+  coolantMult: number;
+  coolantFillPct: number;
+  skillCooldownScale: number;
+  burstMultiplier: number;
+  burstDurationSec: number;
+  stormBoltCount: number;
+  stormAllCrit: boolean;
+  hotfixBoostSec: number;
+  hotspotRewardMult: number;
 }
 
 export function computeOsiClickPower(state: OsiClickerSaveState): number {
   const bps = computeOsiBaseBps(state);
-  const overclockMult = 1 + state.overclockLevel * 0.5;
+  const ocStep = hasPrestigeNode(state, 'oc_hyper_architect') ? 1.0 : 0.5;
+  const overclockMult = 1 + state.overclockLevel * ocStep;
   const challengeBonus = 1 + Math.min(2.5, state.solvedChallenges * 0.08);
-  const bpsShare = hasOsiUpgrade(state, 'up_foot_pedal') ? 0.1 : 0.04;
+  const coolantMult = getCoolantMultiplier(state);
+
+  let bpsShare = 0.04;
+  if (hasOsiUpgrade(state, 'up_foot_pedal')) bpsShare += 0.06;
+  if (hasOsiUpgrade(state, 'up_plasma_capacitor')) bpsShare += 0.12;
 
   let clickUpgradeMult = 1;
   if (hasOsiUpgrade(state, 'up_cherry_mx')) clickUpgradeMult *= 2;
@@ -948,7 +1452,7 @@ export function computeOsiClickPower(state: OsiClickerSaveState): number {
 
   return Math.max(
     1,
-    Math.round((1 + bps * bpsShare) * overclockMult * challengeBonus * clickUpgradeMult)
+    Math.round((1 + bps * bpsShare) * overclockMult * challengeBonus * clickUpgradeMult * coolantMult)
   );
 }
 
@@ -956,13 +1460,18 @@ export function computeOsiStats(state: OsiClickerSaveState): OsiComputedStats {
   const baseBps = computeOsiBaseBps(state);
   const clickPower = computeOsiClickPower(state);
 
-  let critChance = 0.04; // 4% base crit chance makes clicks exciting right away
+  let critChance = 0.04;
   if (hasOsiUpgrade(state, 'up_espresso_iv')) critChance += 0.1;
   if (hasOsiUpgrade(state, 'up_liquid_metal')) critChance += 0.06;
+  if (hasPrestigeNode(state, 'oc_crit_matrix')) critChance += 0.08;
 
   const critMultiplier = hasOsiUpgrade(state, 'up_rubber_duck') ? 9 : 5;
-  const megaCritChance = hasOsiUpgrade(state, 'up_liquid_metal') ? 0.06 : 0;
-  const megaCritMultiplier = 18;
+  let megaCritChance = 0;
+  if (hasOsiUpgrade(state, 'up_liquid_metal')) megaCritChance += 0.06;
+  if (hasOsiUpgrade(state, 'up_plasma_capacitor')) megaCritChance += 0.05;
+  if (hasPrestigeNode(state, 'oc_crit_matrix')) megaCritChance += 0.03;
+
+  const megaCritMultiplier = hasOsiUpgrade(state, 'up_plasma_capacitor') ? 24 : 18;
 
   let autoClicksPerSec = 0;
   if (hasOsiUpgrade(state, 'up_fips_drone_2')) {
@@ -971,31 +1480,57 @@ export function computeOsiStats(state: OsiClickerSaveState): OsiComputedStats {
     autoClicksPerSec = 2;
   }
 
+  let goldenIntervalScale = 1;
+  if (hasOsiUpgrade(state, 'up_golden_radar')) goldenIntervalScale *= 0.65;
+  if (hasPrestigeNode(state, 'oc_comet_magnet')) goldenIntervalScale *= 0.65;
+
+  let eventRewardMult = 1;
+  if (hasOsiUpgrade(state, 'up_zero_downtime')) eventRewardMult *= 1.5;
+  if (hasPrestigeNode(state, 'oc_comet_magnet')) eventRewardMult *= 1.4;
+
+  let skillCooldownScale = 1;
+  if (hasOsiUpgrade(state, 'up_skill_hotfix_turbo')) skillCooldownScale *= 0.8;
+  if (hasPrestigeNode(state, 'oc_skill_overdrive')) skillCooldownScale *= 0.7;
+
+  const coolantMult = getCoolantMultiplier(state);
+  const achCount = state.unlockedAchievements?.length ?? 0;
+
   return {
     baseBps,
     clickPower,
-    critChance,
+    critChance: Math.min(0.85, critChance),
     critMultiplier,
-    megaCritChance,
+    megaCritChance: Math.min(0.45, megaCritChance),
     megaCritMultiplier,
     autoClicksPerSec,
     autoCanCrit: hasOsiUpgrade(state, 'up_fips_drone_2'),
     overdriveDurationSec: hasOsiUpgrade(state, 'up_admin_mate') ? 30 : 20,
-    goldenIntervalScale: hasOsiUpgrade(state, 'up_golden_radar') ? 0.65 : 1,
-    eventRewardMult: hasOsiUpgrade(state, 'up_zero_downtime') ? 1.5 : 1,
+    goldenIntervalScale,
+    eventRewardMult,
     feverGainMult: hasOsiUpgrade(state, 'up_caffeine_fever') ? 2 : 1,
+    comboGraceMs: hasOsiUpgrade(state, 'up_caffeine_fever') ? 2600 : 1600,
+    coolantMult,
+    coolantFillPct: Math.min(100, Math.round((achCount / OSI_CLICKER_ACHIEVEMENTS.length) * 100)),
+    skillCooldownScale,
+    burstMultiplier: hasOsiUpgrade(state, 'up_skill_burst_overvolt') ? 5 : 3,
+    burstDurationSec: hasOsiUpgrade(state, 'up_skill_burst_overvolt') ? 14 : 10,
+    stormBoltCount: hasOsiUpgrade(state, 'up_skill_storm_barrage') ? 20 : 12,
+    stormAllCrit: hasOsiUpgrade(state, 'up_skill_storm_barrage'),
+    hotfixBoostSec: hasOsiUpgrade(state, 'up_skill_hotfix_turbo') ? 15 : 8,
+    hotspotRewardMult: hasOsiUpgrade(state, 'up_rack_liquid_cool') ? 2 : 1,
   };
 }
 
 export function isOsiUpgradeRevealed(state: OsiClickerSaveState, up: OsiUpgradeDef): boolean {
   if (hasOsiUpgrade(state, up.id)) return false;
+  const runBytes = getEffectiveRunBytes(state);
   if (up.layerTarget !== undefined) {
     if (!state.unlockedLayers.includes(up.layerTarget)) return false;
     if (up.minLayerOwned && (state.generators[up.layerTarget] ?? 0) < Math.max(1, up.minLayerOwned - 3)) {
       return false;
     }
   }
-  if (up.minTotalBytes && state.totalBytes < up.minTotalBytes * 0.45 && state.bytes < up.cost * 0.5) {
+  if (up.minTotalBytes && runBytes < up.minTotalBytes * 0.45 && state.bytes < up.cost * 0.5) {
     return false;
   }
   if (up.minTotalClicks && state.totalClicks < Math.floor(up.minTotalClicks * 0.5)) {
@@ -1006,13 +1541,14 @@ export function isOsiUpgradeRevealed(state: OsiClickerSaveState, up: OsiUpgradeD
 
 export function isOsiUpgradeUnlockable(state: OsiClickerSaveState, up: OsiUpgradeDef): boolean {
   if (hasOsiUpgrade(state, up.id)) return false;
+  const runBytes = getEffectiveRunBytes(state);
   if (up.layerTarget !== undefined) {
     if (!state.unlockedLayers.includes(up.layerTarget)) return false;
     if (up.minLayerOwned && (state.generators[up.layerTarget] ?? 0) < up.minLayerOwned) {
       return false;
     }
   }
-  if (up.minTotalBytes && state.totalBytes < up.minTotalBytes && state.bytes < up.cost) {
+  if (up.minTotalBytes && runBytes < up.minTotalBytes && state.bytes < up.cost) {
     return false;
   }
   if (up.minTotalClicks && state.totalClicks < up.minTotalClicks) {
@@ -1022,15 +1558,80 @@ export function isOsiUpgradeUnlockable(state: OsiClickerSaveState, up: OsiUpgrad
 }
 
 /**
- * Fixes the Layer-7-at-0-Bytes exploit: enforces both sequential progression
- * (previous layer unlocked) and totalBytes milestone before OSI quiz unlock.
+ * Fixes both the Layer-7-at-0-Bytes exploit and the Prestige instant-unlock bug:
+ * enforces sequential layer progression and current-run byte milestone (`runBytes`).
  */
 export function canUnlockOsiLayer(state: OsiClickerSaveState, layer: number): boolean {
   if (layer <= 1 || state.unlockedLayers.includes(layer)) return false;
   const def = OSI_GENERATORS.find((g) => g.layer === layer);
   if (!def) return false;
   const prevUnlocked = state.unlockedLayers.includes(layer - 1);
-  return prevUnlocked && state.totalBytes >= def.unlockRequirementBytes;
+  return prevUnlocked && getEffectiveRunBytes(state) >= def.unlockRequirementBytes;
+}
+
+export function canTriggerOverclock(state: OsiClickerSaveState): boolean {
+  return state.unlockedLayers.includes(7) || getEffectiveRunBytes(state) >= 400_000;
+}
+
+export function computePendingOverclockCores(state: OsiClickerSaveState): number {
+  if (!canTriggerOverclock(state)) return 0;
+  const runBytes = getEffectiveRunBytes(state);
+  const fromBytes = Math.floor(Math.sqrt(runBytes / 180_000));
+  const layerBonus = state.unlockedLayers.includes(7) ? 2 : 0;
+  return Math.max(1, fromBytes + layerBonus);
+}
+
+export function canPurchasePrestigeNode(state: OsiClickerSaveState, nodeId: string): boolean {
+  const node = OSI_PRESTIGE_NODES.find((n) => n.id === nodeId);
+  if (!node) return false;
+  if (hasPrestigeNode(state, nodeId)) return false;
+  if (node.requires && !hasPrestigeNode(state, node.requires)) return false;
+  return (state.overclockCores ?? 0) >= node.costCores;
+}
+
+export function buildOverclockResetState(
+  state: OsiClickerSaveState,
+  nowMs: number = Date.now()
+): { nextState: OsiClickerSaveState; earnedCores: number } {
+  const earnedCores = computePendingOverclockCores(state);
+  const hasStarter = hasPrestigeNode(state, 'oc_starter_rack');
+  const hasAutoL2 = hasPrestigeNode(state, 'oc_auto_layer2');
+
+  const baseNext: OsiClickerSaveState = {
+    bytes: hasStarter ? 150 : 0,
+    totalBytes: state.totalBytes,
+    runBytes: hasStarter ? 150 : 0,
+    totalClicks: state.totalClicks,
+    generators: { 1: hasStarter ? 5 : 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0 },
+    unlockedLayers: hasAutoL2 ? [1, 2] : [1],
+    solvedChallenges: state.solvedChallenges,
+    overclockLevel: state.overclockLevel + 1,
+    overclockCores: (state.overclockCores ?? 0) + earnedCores,
+    prestigeNodes: [...(state.prestigeNodes ?? [])],
+    purchasedUpgrades: [],
+    unlockedAchievements: [...(state.unlockedAchievements ?? [])],
+    incidentsResolved: state.incidentsResolved ?? 0,
+    bestCombo: state.bestCombo ?? 0,
+    totalCrits: state.totalCrits ?? 0,
+    goldenCaught: state.goldenCaught ?? 0,
+    skillsUsed: state.skillsUsed ?? 0,
+    lastSavedAt: nowMs,
+  };
+
+  const newly = evaluateOsiAchievements(baseNext);
+  if (newly.length > 0) {
+    baseNext.unlockedAchievements = [...(baseNext.unlockedAchievements ?? []), ...newly];
+  }
+
+  return { nextState: baseNext, earnedCores };
+}
+
+export function rollSpecialCometKind(rng: () => number = Math.random): OsiSpecialCometKind {
+  const r = rng();
+  if (r < 0.4) return 'golden';
+  if (r < 0.68) return 'clickstorm';
+  if (r < 0.88) return 'jackpot';
+  return 'glitch';
 }
 
 export interface ComboTierInfo {
@@ -1079,7 +1680,9 @@ export interface OfflineEarningsResult {
 }
 
 /**
- * Capped offline earnings: requires >= 120s away, capped at 4h (14400s), 50% passive yield.
+ * Capped offline earnings: requires >= 120s away.
+ * Default: capped at 4h (14400s) at 50% passive yield.
+ * With `oc_ups_8h` prestige node: capped at 8h (28800s) at 75% passive yield.
  */
 export function computeOfflineEarnings(
   state: OsiClickerSaveState,
@@ -1092,8 +1695,11 @@ export function computeOfflineEarnings(
   if (rawSec < 120) {
     return { elapsedSeconds: rawSec, earnedBytes: 0 };
   }
-  const cappedSec = Math.min(14400, rawSec);
+  const hasUps8h = hasPrestigeNode(state, 'oc_ups_8h');
+  const capSec = hasUps8h ? 28800 : 14400;
+  const yieldRate = hasUps8h ? 0.75 : 0.5;
+  const cappedSec = Math.min(capSec, rawSec);
   const bps = computeOsiBaseBps(state);
-  const earnedBytes = Math.floor(bps * cappedSec * 0.5);
+  const earnedBytes = Math.floor(bps * cappedSec * yieldRate);
   return { elapsedSeconds: cappedSec, earnedBytes };
 }

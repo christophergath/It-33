@@ -39,6 +39,15 @@ import {
   parseGermanNumber,
 } from './examBlueprintEngine';
 import {
+  ALL_PARAMETRIC_NUMERIC_IDS,
+  generateNumericTaskFromTemplate,
+} from './examNumericGenerator';
+import {
+  getPresetPoolFreshnessStats,
+  mergePresetRecentMemory,
+  pickWithAntiRepeat,
+} from './examAntiRepeat';
+import {
   EXAM_NUMERIC_TASKS,
   EXAM_SHORT_TEXT_TASKS,
 } from '../data/examRichTasks';
@@ -48,6 +57,7 @@ import {
   expandIpv6,
   gradeCpmSubmission,
   gradeFirewallRules,
+  gradeNutzwertSubmission,
   gradeSqlQuery,
   gradeVlsmSubmission,
   solveCpmGraph,
@@ -60,6 +70,7 @@ import {
   CPM_SCENARIOS,
   FIREWALL_SCENARIOS,
   IHK_SQL_DB,
+  NUTZWERT_EXAM_SCENARIOS,
   SQL_CASE_TASKS,
   VLSM_SCENARIOS,
 } from '../data/caseStudies';
@@ -172,22 +183,47 @@ import {
   formatBytesCompact,
 } from './arcadeCatalog';
 import {
+  BIT_RUNNER_BIOMES,
+  BIT_RUNNER_POWERUPS,
+  BIT_RUNNER_QUESTIONS,
+  buildGateOptionSet,
+  computeQuizMultiplier,
+  computeRunnerSpeed,
+  computeRunXp,
+  computeTotalMultiplier,
+  generateTrackWave,
+  getBiomeForDistance,
+  pickBitRunnerQuestion,
+  pickRewardPowerUp,
+} from './bitRunnerEngine';
+import {
   BREAKOUT_POWER_QUIZZES,
+  buildOverclockResetState,
   buildPortAmmoOptions,
+  canPurchasePrestigeNode,
+  canTriggerOverclock,
   canUnlockOsiLayer,
   computeBulkGeneratorPurchase,
   computeOfflineEarnings,
   computeOsiBaseBps,
   computeOsiClickPower,
   computeOsiStats,
+  computePendingOverclockCores,
+  evaluateOsiAchievements,
   generateBinaryDropTarget,
   getComboTier,
+  getCoolantMultiplier,
+  getEffectiveRunBytes,
   getOsiGeneratorCost,
+  OSI_ACTIVE_SKILLS,
+  OSI_CLICKER_ACHIEVEMENTS,
   OSI_COMEDY_TICKER,
   OSI_GENERATORS,
   OSI_INCIDENTS,
+  OSI_PRESTIGE_NODES,
   OSI_SORT_CHALLENGES,
   OSI_UPGRADES,
+  rollSpecialCometKind,
   pickPortDroneForWave,
   PORT_BOSS_ARCHETYPES,
   PORT_DRONES,
@@ -567,11 +603,21 @@ test('Theory vs Calculation separation and built-in FISI pocket calculator evalu
   assert.equal(sumTheory, theoryQs.length);
   assert.equal(sumCalc, calcQs.length);
 
-  // Calculator expression evaluator (zero eval/Function)
+  // Calculator expression evaluator (zero eval/Function) — incl. %, sqrt, x²
   assert.equal(evaluateMathExpression('256 - 192'), 64);
   assert.equal(evaluateMathExpression('2^6 - 2'), 62);
   assert.equal(evaluateMathExpression('(4 × 1024) ÷ 8'), 512);
   assert.equal(evaluateMathExpression('600 * 1.5'), 900);
+  assert.equal(evaluateMathExpression('200 + 19%'), 238);
+  assert.equal(evaluateMathExpression('1000 - 15%'), 850);
+  assert.equal(evaluateMathExpression('1000 - 10% - 2%'), 882);
+  assert.equal(evaluateMathExpression('250 * 20%'), 50);
+  assert.equal(evaluateMathExpression('50 / 20%'), 250);
+  assert.equal(evaluateMathExpression('19%'), 0.19);
+  assert.equal(evaluateMathExpression('sqrt(144)'), 12);
+  assert.equal(evaluateMathExpression('√(9+16)'), 5);
+  assert.equal(evaluateMathExpression('12²'), 144);
+  assert.equal(evaluateMathExpression('50%%'), null);
   assert.equal(evaluateMathExpression('10 / 0'), null);
   assert.equal(evaluateMathExpression('alert(1)'), null);
 });
@@ -1782,15 +1828,15 @@ test('Flashcard Forge 2.0: bidirectional projection, SM-2 due prioritization, fr
 });
 
 test('Games Arcade catalog, OSI Cookie Clicker math, procedural generators & dataset integrity', () => {
-  assert.equal(ALL_ARCADE_GAME_IDS.length, 6);
-  assert.equal(ARCADE_GAMES.length, 6);
-  assert.equal(new Set(ARCADE_GAMES.map((g) => g.id)).size, 6);
+  assert.equal(ALL_ARCADE_GAME_IDS.length, 7);
+  assert.equal(ARCADE_GAMES.length, 7);
+  assert.equal(new Set(ARCADE_GAMES.map((g) => g.id)).size, 7);
   assert.deepEqual(
     ARCADE_GAMES.map((g) => g.num),
-    ['01', '02', '03', '04', '05', '06']
+    ['01', '02', '03', '04', '05', '06', '07']
   );
   assert.equal(ARCADE_GAMES.filter((g) => g.category === 'relaxed').length, 2);
-  assert.equal(ARCADE_GAMES.filter((g) => g.category === 'action').length, 4);
+  assert.equal(ARCADE_GAMES.filter((g) => g.category === 'action').length, 5);
 
   // OSI Cookie Clicker math & layer coverage
   assert.equal(OSI_GENERATORS.length, 7);
@@ -1879,9 +1925,14 @@ test('Schema v6 persistence sanitizes Arcade highscores & OSI Cookie Clicker sav
   assert.equal(hydrated.arcade.totalXpEarned, 420);
 });
 
-test('OSI Cookie Clicker 2.0: 28 power-ups, 52 OSI cards, comedy datasets, anti-exploit gating, bulk buy & offline cap', () => {
-  assert.equal(OSI_UPGRADES.length, 28);
-  assert.equal(new Set(OSI_UPGRADES.map((u) => u.id)).size, 28);
+test('OSI Cookie Clicker 3.0: 40 power-ups, 3 active skills, 8 prestige nodes, 18 achievements, runBytes prestige fix, x25 bulk & 8h offline cap', () => {
+  assert.equal(OSI_UPGRADES.length, 40);
+  assert.equal(new Set(OSI_UPGRADES.map((u) => u.id)).size, 40);
+  assert.equal(OSI_ACTIVE_SKILLS.length, 3);
+  assert.equal(OSI_PRESTIGE_NODES.length, 8);
+  assert.equal(new Set(OSI_PRESTIGE_NODES.map((n) => n.id)).size, 8);
+  assert.equal(OSI_CLICKER_ACHIEVEMENTS.length, 18);
+  assert.equal(new Set(OSI_CLICKER_ACHIEVEMENTS.map((a) => a.id)).size, 18);
   assert.ok(OSI_SORT_CHALLENGES.length >= 50);
   assert.ok(OSI_COMEDY_TICKER.length >= 45);
   assert.ok(OSI_INCIDENTS.length >= 14);
@@ -1905,16 +1956,19 @@ test('OSI Cookie Clicker 2.0: 28 power-ups, 52 OSI cards, comedy datasets, anti-
   assert.equal(canUnlockOsiLayer({ ...fresh, totalBytes: 50 }, 2), true);
   assert.equal(canUnlockOsiLayer({ ...fresh, totalBytes: 500_000 }, 3), false); // L2 still locked!
 
-  // Bulk x1 / x10 / MAX purchase math
+  // Bulk x1 / x10 / x25 / MAX purchase math
   const q1 = computeBulkGeneratorPurchase(1, 0, 500, '1');
   const q10 = computeBulkGeneratorPurchase(1, 0, 500, '10');
+  const q25 = computeBulkGeneratorPurchase(1, 0, 50_000, '25');
   const qMax = computeBulkGeneratorPurchase(1, 0, 500, 'max');
   assert.equal(q1.count, 1);
   assert.equal(q10.count, 10);
+  assert.equal(q25.count, 25);
   assert.ok(q10.totalCost > q1.totalCost * 10);
+  assert.ok(q25.totalCost > q10.totalCost);
   assert.ok(qMax.count > 1 && qMax.totalCost <= 500);
 
-  // Power-up multipliers, Crits, Mega-Crits, Auto-Drones & Combo Fever
+  // Power-up multipliers, Crits, Mega-Crits, Auto-Drones, Combo Grace & Fever
   const decked = {
     ...fresh,
     unlockedLayers: [1, 2, 3],
@@ -1938,6 +1992,12 @@ test('OSI Cookie Clicker 2.0: 28 power-ups, 52 OSI cards, comedy datasets, anti-
   assert.equal(stats.megaCritChance, 0.06);
   assert.equal(stats.autoClicksPerSec, 5);
   assert.equal(stats.overdriveDurationSec, 30);
+  assert.equal(stats.comboGraceMs, 1600);
+  const withCaffeine = computeOsiStats({
+    ...decked,
+    purchasedUpgrades: [...decked.purchasedUpgrades, 'up_caffeine_fever'],
+  });
+  assert.equal(withCaffeine.comboGraceMs, 2600);
 
   assert.equal(getComboTier(0).multiplier, 1);
   assert.equal(getComboTier(12).multiplier, 1.5);
@@ -1945,33 +2005,107 @@ test('OSI Cookie Clicker 2.0: 28 power-ups, 52 OSI cards, comedy datasets, anti-
   assert.equal(getComboTier(55).isFever, true);
   assert.equal(getComboTier(55).multiplier, 3);
 
-  // Offline earnings: < 2 min yields 0, > 10 hours capped to 4 hours at 50% passive yield
+  // Achievements & Coolant multiplier scaling
+  const achieverState = {
+    ...decked,
+    totalClicks: 100,
+    totalBytes: 25_000,
+    runBytes: 25_000,
+    solvedChallenges: 5,
+    incidentsResolved: 5,
+    bestCombo: 55,
+    totalCrits: 25,
+    goldenCaught: 5,
+    skillsUsed: 10,
+  };
+  const unlockedNow = evaluateOsiAchievements(achieverState);
+  assert.ok(unlockedNow.length >= 6);
+  const withAch = { ...achieverState, unlockedAchievements: unlockedNow };
+  assert.ok(getCoolantMultiplier(withAch) > 1.15);
+  const withCoolantBoost = {
+    ...withAch,
+    purchasedUpgrades: [...withAch.purchasedUpgrades, 'up_rack_liquid_cool'],
+    prestigeNodes: ['oc_coolant_surge'],
+  };
+  assert.ok(getCoolantMultiplier(withCoolantBoost) > getCoolantMultiplier(withAch));
+
+  // Prestige Overclock: resets runBytes so L2-L7 cannot be instantly unlocked after reset
+  const readyForOverclock = {
+    ...decked,
+    bytes: 600_000,
+    totalBytes: 1_200_000,
+    runBytes: 600_000,
+    unlockedLayers: [1, 2, 3, 4, 5, 6, 7],
+  };
+  assert.equal(canTriggerOverclock(readyForOverclock), true);
+  const pendingCores = computePendingOverclockCores(readyForOverclock);
+  assert.ok(pendingCores >= 3);
+  const { nextState: afterReset, earnedCores } = buildOverclockResetState(readyForOverclock, 1_750_000_000_000);
+  assert.equal(earnedCores, pendingCores);
+  assert.equal(afterReset.overclockLevel, 1);
+  assert.equal(afterReset.totalBytes, 1_200_000);
+  assert.equal(afterReset.runBytes, 0);
+  assert.equal(getEffectiveRunBytes(afterReset), 0);
+  assert.deepEqual(afterReset.unlockedLayers, [1]);
+  assert.equal(canUnlockOsiLayer(afterReset, 2), false); // Prestige exploit fixed!
+  assert.equal(canPurchasePrestigeNode(afterReset, 'oc_starter_rack'), true);
+  assert.equal(canPurchasePrestigeNode(afterReset, 'oc_auto_layer2'), false); // Requires oc_starter_rack first
+
+  // Special comet deterministic distribution
+  assert.equal(rollSpecialCometKind(() => 0.1), 'golden');
+  assert.equal(rollSpecialCometKind(() => 0.5), 'clickstorm');
+  assert.equal(rollSpecialCometKind(() => 0.75), 'jackpot');
+  assert.equal(rollSpecialCometKind(() => 0.95), 'glitch');
+
+  // Late-game byte formatting up to PB & EB
+  assert.ok(formatBytesCompact(2.5e15).endsWith('PB'));
+  assert.ok(formatBytesCompact(4.2e18).endsWith('EB'));
+
+  // Offline earnings: < 2 min yields 0, > 10h capped at 4h/50% (default) or 8h/75% (with oc_ups_8h)
   const now = 1_750_000_000_000;
   assert.equal(computeOfflineEarnings({ ...decked, lastSavedAt: now - 60_000 }, now).earnedBytes, 0);
   const longAway = computeOfflineEarnings({ ...decked, lastSavedAt: now - 36_000_000 }, now);
   assert.equal(longAway.elapsedSeconds, 14400);
   assert.equal(longAway.earnedBytes, Math.floor(stats.baseBps * 14400 * 0.5));
+  const withUps8h = { ...decked, prestigeNodes: ['oc_ups_8h'], lastSavedAt: now - 36_000_000 };
+  const upsAway = computeOfflineEarnings(withUps8h, now);
+  assert.equal(upsAway.elapsedSeconds, 28800);
+  assert.equal(upsAway.earnedBytes, Math.floor(computeOsiBaseBps(withUps8h) * 28800 * 0.75));
 
-  // Persistence strips unknown/bogus upgrade IDs while preserving valid ones
+  // Persistence strips unknown/bogus upgrade, prestige, and achievement IDs while preserving valid ones
   const hydrated = normalizeLoadedState({
     schemaVersion: 6,
     arcade: {
       osiClicker: {
         bytes: 100,
         totalBytes: 500,
+        runBytes: 320,
         totalClicks: 25,
         generators: { 1: 3 },
         unlockedLayers: [1],
+        overclockCores: 7,
+        prestigeNodes: ['oc_starter_rack', 'bogus_node_999'],
         purchasedUpgrades: ['up_cherry_mx', 'bogus_hack_999'],
+        unlockedAchievements: ['ach_first_packet', 'bogus_ach_999'],
         incidentsResolved: 4,
         bestCombo: 52,
+        totalCrits: 9,
+        goldenCaught: 3,
+        skillsUsed: 6,
         lastSavedAt: now,
       },
     },
   });
   assert.deepEqual(hydrated.arcade.osiClicker.purchasedUpgrades, ['up_cherry_mx']);
+  assert.deepEqual(hydrated.arcade.osiClicker.prestigeNodes, ['oc_starter_rack']);
+  assert.deepEqual(hydrated.arcade.osiClicker.unlockedAchievements, ['ach_first_packet']);
+  assert.equal(hydrated.arcade.osiClicker.runBytes, 320);
+  assert.equal(hydrated.arcade.osiClicker.overclockCores, 7);
   assert.equal(hydrated.arcade.osiClicker.incidentsResolved, 4);
   assert.equal(hydrated.arcade.osiClicker.bestCombo, 52);
+  assert.equal(hydrated.arcade.osiClicker.totalCrits, 9);
+  assert.equal(hydrated.arcade.osiClicker.goldenCaught, 3);
+  assert.equal(hydrated.arcade.osiClicker.skillsUsed, 6);
 });
 
 test('Port Invaders 2.0: 28 IHK ports, Wave 1 tiering, Boss shields, Power-Ups, Port King ranks & Voice Announcer lines', () => {
@@ -2137,11 +2271,13 @@ test('Binary Drop 2.0: manual 8-bit bowl forging (↑/↓ + Enter), Auto-Bit pow
 });
 
 test('IHK Exam Simulator 3.0: exact 100-point multi-format blueprints, German math parser, rubric grader & lesson link integrity', () => {
-  // 1. German & English number parsing
+  // 1. German & English number parsing (incl. 3-decimal disambiguation)
   assert.equal(parseGermanNumber('171,8'), 171.8);
   assert.equal(parseGermanNumber('15.180,50 €'), 15180.5);
   assert.equal(parseGermanNumber('102 Min.'), 102);
   assert.equal(parseGermanNumber('1.35'), 1.35);
+  assert.equal(parseGermanNumber('1.350', 1.35), 1.35);
+  assert.equal(parseGermanNumber('2.400', 2400), 2400);
   assert.equal(parseGermanNumber('15.180'), 15180);
   assert.equal(parseGermanNumber('   '), null);
 
@@ -2183,16 +2319,49 @@ test('IHK Exam Simulator 3.0: exact 100-point multi-format blueprints, German ma
     }
   }
 
-  // 3. Official written sections embed interactive practical cases
+  // 3. Official written sections follow IHK Oldenburg / ZPA AO-2020 structure
   const bpAp1 = buildExamBlueprint(EXAM_PRESETS[0], 'official', false, ALL_QUESTIONS);
-  assert.ok(bpAp1.tasks.some((t) => t.kind === 'case-cpm'), 'AP1 must embed CPM case');
+  assert.ok(
+    bpAp1.tasks.some((t) => t.kind === 'case-nutzwert'),
+    'AP1 must embed classic Nutzwertanalyse case'
+  );
+  assert.ok(
+    !bpAp1.tasks.some((t) => t.kind === 'case-cpm'),
+    'AP1 must no longer embed CPM case'
+  );
+  assert.equal(
+    bpAp1.tasks[bpAp1.tasks.length - 1]?.kind,
+    'case-nutzwert',
+    'Last AP1 task must be Nutzwertanalyse'
+  );
+  assert.ok(
+    bpAp1.tasks.filter((t) => t.kind === 'numeric').length >= 5,
+    'AP1 official must include at least 5 parametric numeric tasks'
+  );
+
   const bpAp2P1 = buildExamBlueprint(EXAM_PRESETS[1], 'official', false, ALL_QUESTIONS);
   assert.ok(bpAp2P1.tasks.some((t) => t.kind === 'case-vlsm'), 'AP2 Part 1 must embed VLSM case');
+  assert.ok(
+    bpAp2P1.tasks.some((t) => t.kind === 'numeric' && t.spec.id === 'num_ap2p1_ipv6_subnets'),
+    'AP2 Part 1 official must include IPv6 subnetting task'
+  );
+
   const bpAp2P2 = buildExamBlueprint(EXAM_PRESETS[2], 'official', false, ALL_QUESTIONS);
   assert.ok(
     bpAp2P2.tasks.some((t) => t.kind === 'case-firewall') &&
       bpAp2P2.tasks.some((t) => t.kind === 'case-sql'),
     'AP2 Part 2 must embed Firewall ACL + SQL cases'
+  );
+
+  const bpWiso = buildExamBlueprint(EXAM_PRESETS[3], 'official', false, ALL_QUESTIONS);
+  assert.ok(!bpWiso.tasks.some((t) => t.kind === 'case-cpm'), 'WiSo must not embed CPM');
+  assert.ok(
+    bpWiso.tasks.every((t) => t.moduleId === 'M8'),
+    'WiSo must exclusively contain authentic M8 WiSo tasks'
+  );
+  assert.ok(
+    bpWiso.tasks.filter((t) => t.kind === 'numeric').length >= 4,
+    'WiSo official must include at least 4 authentic M8 numeric calculations'
   );
 
   // 4. Numeric grading: exact, tolerance, partial credit, wrong
@@ -2210,7 +2379,10 @@ test('IHK Exam Simulator 3.0: exact 100-point multi-format blueprints, German ma
   assert.equal(gradeNumericTask(transferTask, '171,8', 8).status, 'full');
   assert.equal(gradeNumericTask(transferTask, '172,1 s', 8).status, 'full');
 
-  // 5. Short-text rubric grading: every official model answer must score full credit, plus partial & empty checks
+  const svTask = EXAM_NUMERIC_TASKS.find((n) => n.id === 'num_wiso_brutto_netto_sv')!;
+  assert.equal(gradeNumericTask(svTask, '715,70 €', 8).status, 'full');
+
+  // 5. Short-text rubric grading: every official model answer must score full credit, plus anti-false-positive checks
   for (const txt of EXAM_SHORT_TEXT_TASKS) {
     const modelRes = gradeShortTextTask(txt, txt.modelAnswer.de, 8);
     assert.equal(
@@ -2220,6 +2392,12 @@ test('IHK Exam Simulator 3.0: exact 100-point multi-format blueprints, German ma
     );
     assert.equal(modelRes.earnedPoints, 8);
   }
+  const specsTask = EXAM_SHORT_TEXT_TASKS.find((s) => s.id === 'txt_ap1_specs')!;
+  assert.equal(
+    gradeShortTextTask(specsTask, 'Ich weiß nicht was wie geht', 8).earnedPoints,
+    0,
+    'Nonsense sentence containing stopwords "was"/"wie" must score 0'
+  );
   const dsgvoTask = EXAM_SHORT_TEXT_TASKS.find((s) => s.id === 'txt_ap1_dsgvo')!;
   const partialShortRes = gradeShortTextTask(
     dsgvoTask,
@@ -2230,12 +2408,67 @@ test('IHK Exam Simulator 3.0: exact 100-point multi-format blueprints, German ma
   assert.ok(partialShortRes.earnedPoints > 0 && partialShortRes.earnedPoints < 8);
   assert.equal(gradeShortTextTask(dsgvoTask, '', 8).earnedPoints, 0);
 
-  // 6. End-to-end blueprint evaluation produces 100/100 on empty = 0 and realistic breakdown
+  // 5b. Nutzwertanalyse case grader (German comma, full credit, partial credit)
+  const nwaScenario = NUTZWERT_EXAM_SCENARIOS[0];
+  const fullNwa = gradeNutzwertSubmission(nwaScenario.criteria, {
+    rows: {
+      c_tco: { weightedA: '2,8', weightedB: '3,6' },
+      c_sla: { weightedA: '2,7', weightedB: '1,5' },
+      c_ergo: { weightedA: '1,6', weightedB: '1,2' },
+      c_exp: { weightedA: '0,8', weightedB: '0,7' },
+    },
+    totalA: '7,9',
+    totalB: '7,0',
+    selectedWinner: 'A',
+  });
+  assert.equal(fullNwa.points, 12);
+  assert.equal(fullNwa.maxPoints, 12);
+  assert.equal(fullNwa.winnerCorrect, true);
+
+  const partialNwa = gradeNutzwertSubmission(nwaScenario.criteria, {
+    rows: {
+      c_tco: { weightedA: '2,8', weightedB: '3,6' },
+      c_sla: { weightedA: '0', weightedB: '0' },
+    },
+    totalA: '7,9',
+    totalB: '7,0',
+    selectedWinner: 'B',
+  });
+  assert.equal(partialNwa.points, 4);
+  assert.equal(partialNwa.winnerCorrect, false);
+
+  // 6. End-to-end blueprint evaluation produces 100/100 on empty = 0 and awards full case-nutzwert points
   const emptyEval = evaluateExamBlueprint(bpAp2P2, {});
   assert.equal(emptyEval.points100, 0);
   assert.equal(emptyEval.maxPoints, 100);
   assert.equal(emptyEval.grade.passed, false);
   assert.equal(emptyEval.bySituation.length, bpAp2P2.situations.length);
+
+  const nwaTask = bpAp1.tasks.find((t) => t.kind === 'case-nutzwert')!;
+  const solvedChosenNwa = solveNutzwertanalyse(nwaTask.scenario.criteria);
+  const nwaRowsInput = Object.fromEntries(
+    solvedChosenNwa.rows.map((r) => [
+      r.id,
+      {
+        weightedA: r.weightedA.toFixed(1).replace('.', ','),
+        weightedB: r.weightedB.toFixed(1).replace('.', ','),
+      },
+    ])
+  );
+  const ap1NwaOnlyEval = evaluateExamBlueprint(bpAp1, {
+    [nwaTask.id]: {
+      kind: 'case-nutzwert',
+      input: {
+        rows: nwaRowsInput,
+        totalA: solvedChosenNwa.totalA.toFixed(1).replace('.', ','),
+        totalB: solvedChosenNwa.totalB.toFixed(1).replace('.', ','),
+        selectedWinner: solvedChosenNwa.winner === 'B' ? 'B' : 'A',
+      },
+    },
+  });
+  const nwaResult = ap1NwaOnlyEval.taskResults.find((r) => r.taskId === nwaTask.id)!;
+  assert.equal(nwaResult.status, 'full');
+  assert.equal(nwaResult.earnedPoints, 12);
 
   // 7. Every referenced lessonId in EXAM_NUMERIC_TASKS & EXAM_SHORT_TEXT_TASKS exists in CLASSROOM_LESSONS
   const validLessonIds = new Set(CLASSROOM_LESSONS.map((les) => les.id));
@@ -2354,4 +2587,264 @@ test('OSI & Ports Studio: 7 full OSI layers, 40+ IHK entries, 4 randomized train
   );
   assert.ok(dnsHits.some((e) => e.id === 'osi_dns'));
 });
+
+test('IHK Oldenburg/ZPA Catalog Expansion: 400+ questions, 60+ pure WiSo, 24 parametric numeric templates, 33 essays & multi-case rotation', () => {
+  // 1. Expanded question catalog & pure WiSo pool size
+  assert.ok(ALL_QUESTIONS.length >= 400, `Expected >=400 questions, got ${ALL_QUESTIONS.length}`);
+  const uniqueQIds = new Set(ALL_QUESTIONS.map((q) => q.id));
+  assert.equal(uniqueQIds.size, ALL_QUESTIONS.length, 'Duplicate question IDs detected in ALL_QUESTIONS');
+
+  const validLessonIds = new Set(CLASSROOM_LESSONS.map((les) => les.id));
+  for (const q of ALL_QUESTIONS) {
+    if (q.relatedLessonId) {
+      assert.ok(
+        validLessonIds.has(q.relatedLessonId),
+        `Question ${q.id} references unknown lessonId ${q.relatedLessonId}`
+      );
+    }
+    if (q.correctIndices.length > 1) {
+      assert.equal(q.type, 'multi', `Question ${q.id} has multiple correctIndices but type !== 'multi'`);
+    } else {
+      assert.equal(q.type, 'single', `Question ${q.id} has 1 correctIndex but type !== 'single'`);
+    }
+  }
+
+  const wisoPreset = EXAM_PRESETS.find((p) => p.id === 'ap2_wiso')!;
+  const wisoPool = buildExamQuestionPool(ALL_QUESTIONS, wisoPreset);
+  assert.ok(wisoPool.length >= 60, `Expected >=60 pure WiSo questions, got ${wisoPool.length}`);
+
+  // 2. All 24 parametric numeric templates produce valid, varied numbers & self-grade to full credit
+  assert.ok(ALL_PARAMETRIC_NUMERIC_IDS.length >= 24, `Expected >=24 parametric numeric templates`);
+  let seed = 9001;
+  const rng = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+
+  for (const tplId of ALL_PARAMETRIC_NUMERIC_IDS) {
+    const distinctExpected = new Set<number>();
+    for (let run = 0; run < 12; run++) {
+      const spec = generateNumericTaskFromTemplate(tplId, rng);
+      assert.ok(spec, `Template ${tplId} returned undefined`);
+      assert.ok(Number.isFinite(spec.expectedValue), `Non-finite expectedValue on ${tplId}`);
+      assert.ok(spec.workedSteps.length >= 1, `Missing workedSteps on ${tplId}`);
+      if (spec.lessonId) {
+        assert.ok(validLessonIds.has(spec.lessonId), `Unknown lessonId ${spec.lessonId} on ${tplId}`);
+      }
+      distinctExpected.add(spec.expectedValue);
+
+      const formatted = String(spec.expectedValue).replace('.', ',');
+      const graded = gradeNumericTask(spec, formatted, 6);
+      assert.equal(graded.status, 'full', `Parametric template ${tplId} failed self-grade on ${formatted}`);
+      assert.equal(graded.earnedPoints, 6);
+    }
+    assert.ok(
+      distinctExpected.size >= 2,
+      `Template ${tplId} produced only ${distinctExpected.size} distinct expectedValue across 12 runs`
+    );
+  }
+
+  // 3. All 33 short-text operator essays score 8/8 on their own DE modelAnswer & have valid lessonIds
+  assert.ok(EXAM_SHORT_TEXT_TASKS.length >= 33, `Expected >=33 short-text tasks, got ${EXAM_SHORT_TEXT_TASKS.length}`);
+  const seenEssayIds = new Set<string>();
+  for (const essay of EXAM_SHORT_TEXT_TASKS) {
+    assert.ok(!seenEssayIds.has(essay.id), `Duplicate short-text ID ${essay.id}`);
+    seenEssayIds.add(essay.id);
+    if (essay.lessonId) {
+      assert.ok(validLessonIds.has(essay.lessonId), `Short-text ${essay.id} has unknown lessonId ${essay.lessonId}`);
+    }
+    const graded = gradeShortTextTask(essay, essay.modelAnswer.de, 8);
+    assert.equal(
+      graded.status,
+      'full',
+      `Short-text ${essay.id} modelAnswer.de only scored ${graded.earnedPoints}/8 (missed: ${graded.criteriaResults.filter((c) => !c.hit).map((c) => c.label.de).join('; ')})`
+    );
+    assert.equal(graded.earnedPoints, 8);
+  }
+
+  // 4. Expanded practical case pools solve & grade cleanly
+  assert.ok(NUTZWERT_EXAM_SCENARIOS.length >= 4);
+  for (const nwa of NUTZWERT_EXAM_SCENARIOS) {
+    const weightSum = nwa.criteria.reduce((s, c) => s + c.weightPercent, 0);
+    assert.equal(weightSum, 100, `Nutzwert scenario ${nwa.id} weights sum to ${weightSum}`);
+    const solved = solveNutzwertanalyse(nwa.criteria);
+    assert.ok(solved.winner === 'A' || solved.winner === 'B', `Scenario ${nwa.id} should have a clear winner`);
+  }
+
+  assert.ok(VLSM_SCENARIOS.length >= 4);
+  for (const vlsm of VLSM_SCENARIOS) {
+    const solved = solveVlsmPlan(vlsm.baseNetwork, vlsm.requirements);
+    assert.equal(solved.length, vlsm.requirements.length);
+  }
+
+  assert.ok(FIREWALL_SCENARIOS.length >= 3);
+  for (const fw of FIREWALL_SCENARIOS) {
+    assert.ok(fw.testPackets.length >= 6);
+  }
+
+  assert.ok(SQL_CASE_TASKS.length >= 6);
+  for (const sqlTask of SQL_CASE_TASKS) {
+    const exec = executeSqlQuery(sqlTask.expectedSql, IHK_SQL_DB);
+    assert.equal(exec.ok, true, `SQL task ${sqlTask.id} failed execution: ${exec.error?.de}`);
+    assert.ok(exec.rows.length > 0, `SQL task ${sqlTask.id} returned 0 rows`);
+    const graded = gradeSqlQuery(sqlTask.expectedSql, sqlTask.expectedSql, IHK_SQL_DB, sqlTask.requiredClauses);
+    assert.equal(graded.exactMatch, true, `SQL task ${sqlTask.id} did not exact-match itself`);
+    assert.equal(graded.points, graded.maxPoints);
+  }
+});
+
+test('Exam Simulator Anti-Repeat & Option Shuffling: consecutive runs avoid repeating choices, essays, cases & shuffle options', () => {
+  let seed = 202607;
+  const rng = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+
+  // 1. Unit check pickWithAntiRepeat clean non-overlap & wrap
+  const items = ['a', 'b', 'c', 'd', 'e'];
+  const p1 = pickWithAntiRepeat(items, 2, [], (x) => x, rng);
+  const p2 = pickWithAntiRepeat(items, 2, p1.nextRecentIds, (x) => x, rng);
+  assert.equal(p1.picked.length, 2);
+  assert.equal(p2.picked.length, 2);
+  assert.ok(p2.picked.every((x) => !p1.picked.includes(x)), 'Second draw must not overlap first draw');
+  const p3 = pickWithAntiRepeat(items, 2, p2.nextRecentIds, (x) => x, rng);
+  assert.equal(p3.picked.length, 2);
+  assert.equal(new Set(p3.picked).size, 2);
+
+  // 2. Two consecutive official AP1 blueprints with anti-repeat memory
+  const ap1Preset = EXAM_PRESETS.find((p) => p.id === 'ap1')!;
+  const statsBefore = getPresetPoolFreshnessStats(ap1Preset, ALL_QUESTIONS, undefined);
+  assert.equal(statsBefore.choiceUnseen, statsBefore.choiceTotal);
+  assert.equal(statsBefore.hasHistory, false);
+
+  const bp1 = buildExamBlueprint(ap1Preset, 'official', false, ALL_QUESTIONS, { rng });
+  assert.equal(bp1.totalPoints, 100);
+  assert.ok(bp1.sourceSelection);
+  const mem1 = mergePresetRecentMemory(undefined, bp1.sourceSelection!, statsBefore.choiceTotal, 'ap1');
+
+  const statsAfter1 = getPresetPoolFreshnessStats(ap1Preset, ALL_QUESTIONS, mem1);
+  assert.equal(statsAfter1.hasHistory, true);
+  assert.equal(statsAfter1.choiceSeen, bp1.sourceSelection!.choiceIds.length);
+
+  const bp2 = buildExamBlueprint(ap1Preset, 'official', false, ALL_QUESTIONS, { recent: mem1, rng });
+  assert.equal(bp2.totalPoints, 100);
+  assert.ok(bp2.sourceSelection);
+
+  // Zero overlap on choice questions, short-text essays, and Nutzwertanalyse case between Run 1 & Run 2!
+  const run1Choices = new Set(bp1.sourceSelection!.choiceIds);
+  const choiceOverlap = bp2.sourceSelection!.choiceIds.filter((id) => run1Choices.has(id));
+  assert.equal(choiceOverlap.length, 0, `Expected 0 repeated AP1 choice IDs, got ${choiceOverlap.join(', ')}`);
+
+  const run1Essays = new Set(bp1.sourceSelection!.shortTextIds);
+  const essayOverlap = bp2.sourceSelection!.shortTextIds.filter((id) => run1Essays.has(id));
+  assert.equal(essayOverlap.length, 0, `Expected 0 repeated AP1 essays, got ${essayOverlap.join(', ')}`);
+
+  assert.notEqual(
+    bp1.sourceSelection!.caseIds[0],
+    bp2.sourceSelection!.caseIds[0],
+    'Consecutive AP1 runs should rotate to a different Nutzwertanalyse scenario'
+  );
+
+  // 3. Verify choice options are actually shuffled while preserving semantic correctness
+  const origById = new Map(ALL_QUESTIONS.map((q) => [q.id, q]));
+  let movedCount = 0;
+  for (const task of [...bp1.tasks, ...bp2.tasks]) {
+    if (task.kind !== 'choice') continue;
+    const orig = origById.get(task.question.id)!;
+    assert.ok(orig);
+    const origCorrectTexts = orig.correctIndices.map((i) => orig.options[i].de).sort();
+    const shufCorrectTexts = task.question.correctIndices.map((i) => task.question.options[i].de).sort();
+    assert.deepEqual(shufCorrectTexts, origCorrectTexts, `Shuffled correctIndices mismatch on ${orig.id}`);
+    if (task.question.options[0].de !== orig.options[0].de) {
+      movedCount += 1;
+    }
+  }
+  assert.ok(movedCount >= 5, `Expected shuffled option order across exam choice tasks, moved=${movedCount}`);
+});
+
+test('Bit Runner 3D: 60 IT questions, 4 rotating biomes, 4 power-ups, fair 3-lane wave generator, gate mapping & persistence', () => {
+  assert.equal(BIT_RUNNER_BIOMES.length, 4);
+  assert.deepEqual(
+    BIT_RUNNER_BIOMES.map((b) => b.id),
+    ['motherboard', 'fiber', 'cloud', 'quantum']
+  );
+  assert.deepEqual(Object.keys(BIT_RUNNER_POWERUPS).sort(), ['double', 'jetpack', 'magnet', 'shield']);
+  assert.equal(BIT_RUNNER_QUESTIONS.length, 60);
+  assert.equal(new Set(BIT_RUNNER_QUESTIONS.map((q) => q.id)).size, 60);
+
+  // Every question has valid bilingual text and 2 unique distractors not equal to correct
+  for (const q of BIT_RUNNER_QUESTIONS) {
+    assert.ok(q.prompt.de.length > 5 && q.prompt.en.length > 5);
+    assert.ok(q.explain.de.length > 5 && q.explain.en.length > 5);
+    assert.equal(q.distractors.length, 2);
+    assert.notEqual(q.distractors[0], q.correct);
+    assert.notEqual(q.distractors[1], q.correct);
+    assert.notEqual(q.distractors[0], q.distractors[1]);
+  }
+
+  // Biome rotation every 300m + clean wrap at 1200m
+  assert.equal(getBiomeForDistance(0).id, 'motherboard');
+  assert.equal(getBiomeForDistance(310).id, 'fiber');
+  assert.equal(getBiomeForDistance(620).id, 'cloud');
+  assert.equal(getBiomeForDistance(950).id, 'quantum');
+  assert.equal(getBiomeForDistance(1250).id, 'motherboard');
+
+  // Speed curve increases smoothly and boosts with Jetpack
+  const s0 = computeRunnerSpeed(0, false);
+  const s600 = computeRunnerSpeed(600, false);
+  const sJet = computeRunnerSpeed(600, true);
+  assert.ok(s600 > s0);
+  assert.ok(sJet > s600);
+
+  // Multiplier stacking (up to x4 quiz streak * x2 Overdrive = x8)
+  assert.equal(computeQuizMultiplier(0), 1);
+  assert.equal(computeQuizMultiplier(1), 2);
+  assert.equal(computeQuizMultiplier(3), 3);
+  assert.equal(computeQuizMultiplier(6), 4);
+  assert.equal(computeTotalMultiplier(6, true), 8);
+  assert.ok(computeRunXp(4500, 5, 700) >= 50 && computeRunXp(999_999, 50, 9999) <= 260);
+
+  // Holo-gate mapping puts exact correct answer at correctLane + 1
+  let seed = 4207;
+  const rng = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+  const recent: string[] = [];
+  for (let i = 0; i < 15; i++) {
+    const q = pickBitRunnerQuestion(recent, rng);
+    assert.equal(recent.includes(q.id), false);
+    recent.push(q.id);
+    const gate = buildGateOptionSet(q, rng);
+    assert.equal(gate.laneOptions[gate.correctLane + 1], q.correct);
+  }
+
+  // Power-up picker favors inactive power-ups
+  const picked = pickRewardPowerUp({ magnet: 6, shield: 8, jetpack: 0, double: 5 }, false, rng);
+  assert.equal(picked, 'jetpack');
+
+  // Fairness guarantee: across 40 waves, never block all 3 lanes simultaneously with trains
+  for (let i = 0; i < 40; i++) {
+    const wave = generateTrackWave(i * 40, rng);
+    assert.ok(wave.waveLength >= 28);
+    assert.ok(wave.bits.length >= 4);
+    const trainLanes = new Set(wave.obstacles.filter((o) => o.kind === 'train').map((o) => o.lane));
+    assert.ok(trainLanes.size <= 2, `Unfair 3-train wall detected at wave ${i}`);
+  }
+
+  // Persistence preserves valid bit-runner highscores
+  const hydrated = normalizeLoadedState({
+    schemaVersion: 6,
+    arcade: {
+      records: {
+        'bit-runner': { highScore: 12450, plays: 5, bestMetric: '920 m · 8 IT' },
+      },
+      totalXpEarned: 180,
+    },
+  });
+  assert.equal(hydrated.arcade.records['bit-runner']?.highScore, 12450);
+  assert.equal(hydrated.arcade.records['bit-runner']?.plays, 5);
+});
+
+
 

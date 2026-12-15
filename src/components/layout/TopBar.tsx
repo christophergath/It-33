@@ -103,6 +103,7 @@ export function TopBar({ sidebarCollapsed, onOpenMobileMenu }: TopBarProps) {
     'arcade-binary-drop': 'Binary Drop',
     'arcade-packet-breakout': 'Packet Breakout',
     'arcade-sql-kitchen': 'SQL Kitchen',
+    'arcade-bit-runner': 'Bit Runner 3D',
   };
 
   return (

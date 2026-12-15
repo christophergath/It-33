@@ -5,6 +5,13 @@ import {
   buildExamBlueprint,
   evaluateExamBlueprint,
 } from '../../engine/examBlueprintEngine';
+import {
+  getPresetPoolFreshnessStats,
+  loadExamAntiRepeatStore,
+  recordExamAntiRepeatUsage,
+  resetPresetAntiRepeat,
+  type ExamAntiRepeatStore,
+} from '../../engine/examAntiRepeat';
 import { audioEngine } from '../../engine/audioEngine';
 import { useGameStore } from '../../store/useGameStore';
 import { useTranslation } from '../../i18n/useTranslation';
@@ -47,6 +54,9 @@ export function ExamSimulatorGame() {
   );
   const [timingMode, setTimingMode] = useState<ExamTimingMode>('official');
   const [allowFormulaSheet, setAllowFormulaSheet] = useState(false);
+  const [antiRepeatStore, setAntiRepeatStore] = useState<ExamAntiRepeatStore>(() =>
+    loadExamAntiRepeatStore()
+  );
 
   const [blueprint, setBlueprint] = useState<ExamBlueprint | null>(null);
   const [answers, setAnswers] = useState<ExamAnswerMap>({});
@@ -111,8 +121,19 @@ export function ExamSimulatorGame() {
       selectedPreset,
       timingMode,
       timingMode === 'official' ? false : allowFormulaSheet,
-      ALL_QUESTIONS
+      ALL_QUESTIONS,
+      { recent: antiRepeatStore[selectedPreset.id] }
     );
+    if (bp.sourceSelection) {
+      const stats = getPresetPoolFreshnessStats(
+        selectedPreset,
+        ALL_QUESTIONS,
+        antiRepeatStore[selectedPreset.id]
+      );
+      setAntiRepeatStore((prev) =>
+        recordExamAntiRepeatUsage(prev, selectedPreset.id, bp.sourceSelection!, stats.choiceTotal)
+      );
+    }
     submittedRef.current = false;
     startedAtRef.current = Date.now();
     setBlueprint(bp);
@@ -122,6 +143,10 @@ export function ExamSimulatorGame() {
     setElapsedSeconds(0);
     setSecondsLeft(bp.durationMinutes * 60);
     setPhase('running');
+  };
+
+  const handleResetAntiRepeat = () => {
+    setAntiRepeatStore((prev) => resetPresetAntiRepeat(prev, selectedPreset.id));
   };
 
   const handleUpdateAnswer = useCallback((taskId: string, answer: ExamTaskAnswer) => {
@@ -232,6 +257,11 @@ export function ExamSimulatorGame() {
     const savedScore = selectedPreset.sectionId
       ? state.examSectionScores[selectedPreset.sectionId]
       : undefined;
+    const freshnessStats = getPresetPoolFreshnessStats(
+      selectedPreset,
+      ALL_QUESTIONS,
+      antiRepeatStore[selectedPreset.id]
+    );
 
     return (
       <ExamBriefingView
@@ -240,9 +270,11 @@ export function ExamSimulatorGame() {
         timingMode={timingMode}
         allowFormulaSheet={allowFormulaSheet}
         savedScore={savedScore}
+        freshnessStats={freshnessStats}
         localize={l}
         onChangeTimingMode={handleChangeTimingMode}
         onToggleFormulaSheet={setAllowFormulaSheet}
+        onResetAntiRepeat={handleResetAntiRepeat}
         onBack={() => setPhase('hub')}
         onStart={handleStartExam}
       />

@@ -36,6 +36,7 @@ const SubnetSnakeGame = lazy(() => import('./views/arcade/SubnetSnakeGame').then
 const BinaryDropGame = lazy(() => import('./views/arcade/BinaryDropGame').then((m) => ({ default: m.BinaryDropGame })));
 const PacketBreakoutGame = lazy(() => import('./views/arcade/PacketBreakoutGame').then((m) => ({ default: m.PacketBreakoutGame })));
 const SqlKitchenGame = lazy(() => import('./views/arcade/SqlKitchenGame').then((m) => ({ default: m.SqlKitchenGame })));
+const BitRunner3DGame = lazy(() => import('./views/arcade/BitRunner3DGame').then((m) => ({ default: m.BitRunner3DGame })));
 
 function ViewLoadingFallback() {
   return (
@@ -121,6 +122,8 @@ function AppShell() {
         return <PacketBreakoutGame />;
       case 'arcade-sql-kitchen':
         return <SqlKitchenGame />;
+      case 'arcade-bit-runner':
+        return <BitRunner3DGame />;
       default:
         return <DashboardView />;
     }

@@ -14,12 +14,12 @@ export const EXAM_PRESETS: ExamPreset[] = [
       en: 'AP1 · IT Workstation',
     },
     title: {
-      de: 'IHK AP1 · Einrichten eines IT-Arbeitsplatzes',
-      en: 'IHK AP1 · IT Workstation & Fundamentals',
+      de: 'IHK AP1 · Einrichten eines IT-gestützten Arbeitsplatzes',
+      en: 'IHK AP1 · Setting Up an IT-Supported Workstation',
     },
     subtitle: {
-      de: 'Hardware, Datenraten, Grundnetzwerk, DSGVO & Kalkulation',
-      en: 'Hardware, transfer math, core networking, GDPR & pricing',
+      de: 'Hardware, Strom/Datenraten, Grundnetzwerk, DSGVO, Algorithmik & Nutzwertanalyse',
+      en: 'Hardware, power/transfer math, core networking, GDPR, algorithms & weighted scoring',
     },
     weightLabel: { de: '20 %', en: '20%' },
     questionCount: 24,
@@ -39,12 +39,12 @@ export const EXAM_PRESETS: ExamPreset[] = [
       en: 'AP2 Part 1 · Planning',
     },
     title: {
-      de: 'IHK AP2 Teil 1 · Planen & Umsetzen (FISI)',
-      en: 'IHK AP2 Part 1 · Planning & Implementation',
+      de: 'IHK AP2 Teil 1 · Planen & Umsetzen eines Projektes (FISI)',
+      en: 'IHK AP2 Part 1 · Planning & Implementing an IT Project',
     },
     subtitle: {
-      de: 'VLSM, IPv6, VLAN, Server/AD/Linux, Cloud, RAID & Backup',
-      en: 'VLSM, IPv6, VLAN, Server/AD/Linux, Cloud, RAID & Backup',
+      de: 'VLSM, IPv6, VLAN/Routing, Server/AD/Linux, Cloud, RAID, Backup & USV',
+      en: 'VLSM, IPv6, VLAN/routing, Server/AD/Linux, cloud, RAID, backup & UPS',
     },
     weightLabel: { de: '10 %', en: '10%' },
     questionCount: 24,
@@ -64,12 +64,12 @@ export const EXAM_PRESETS: ExamPreset[] = [
       en: 'AP2 Part 2 · Architecture',
     },
     title: {
-      de: 'IHK AP2 Teil 2 · Konzeption & Administration',
-      en: 'IHK AP2 Part 2 · Architecture & Security',
+      de: 'IHK AP2 Teil 2 · Konzeption & Administration von IT-Systemen',
+      en: 'IHK AP2 Part 2 · Design & Administration of IT Systems',
     },
     subtitle: {
-      de: 'Firewall, DMZ, VPN, PKI, BSI-Grundschutz, SQL & 3NF',
-      en: 'Firewall, DMZ, VPN, PKI, BSI security, SQL & 3NF',
+      de: 'DMZ-Firewall, PKI/TLS, BSI-Grundschutz, 3NF, SQL (JOIN/GROUP BY) & SIEM/SLA',
+      en: 'DMZ firewall, PKI/TLS, BSI security, 3NF, SQL (JOIN/GROUP BY) & SIEM/SLA',
     },
     weightLabel: { de: '10 %', en: '10%' },
     questionCount: 24,
@@ -89,20 +89,20 @@ export const EXAM_PRESETS: ExamPreset[] = [
       en: 'AP2 Part 3 · WiSo & Law',
     },
     title: {
-      de: 'IHK AP2 Teil 3 · WiSo, Recht & BWL',
-      en: 'IHK AP2 Part 3 · WiSo, Labor Law & Economics',
+      de: 'IHK AP2 Teil 3 · Wirtschafts- und Sozialkunde (WiSo)',
+      en: 'IHK AP2 Part 3 · Economics, Labor Law & Social Studies (WiSo)',
     },
     subtitle: {
-      de: 'BBiG, BGB § 622, BetrVG, Sozialversicherung, CPM & DSGVO',
-      en: 'BBiG, BGB § 622, Works Council, social insurance, CPM & GDPR',
+      de: 'BBiG, BGB-Arbeits-/Kaufrecht, BetrVG, Lohn/Sozialversicherung, Rechtsformen & Markt',
+      en: 'BBiG, labor & commercial law, Works Council, payroll/social insurance, legal forms & markets',
     },
     weightLabel: { de: '10 %', en: '10%' },
     questionCount: 20,
     durationMinutes: 60,
     officialDurationMinutes: 60,
     compactDurationMinutes: 30,
-    modules: ['M8', 'M6'],
-    embeddedCaseTasks: 1,
+    modules: ['M8'],
+    embeddedCaseTasks: 0,
   },
   {
     id: 'ap2_sys',
@@ -155,19 +155,51 @@ export const EXAM_PRESETS: ExamPreset[] = [
   },
 ];
 
+const NON_WISO_TECH_PM_TAGS = new Set([
+  'netzplan',
+  'cpm',
+  'free float',
+  'gantt',
+  'scrum',
+  'agile',
+  'smart',
+  'magic triangle',
+  'sla',
+  'availability',
+  'itil',
+  'monitoring',
+  'lastenheft',
+  'pflichtenheft',
+]);
+
+function isAuthenticWisoQuestion(q: Question): boolean {
+  if (q.moduleId !== 'M8') return false;
+  const lowerTags = (q.tags ?? []).map((t) => t.toLowerCase());
+  if (lowerTags.some((t) => NON_WISO_TECH_PM_TAGS.has(t))) return false;
+  return true;
+}
+
 /**
  * Selects exam-accurate question pool strictly matching preset examPart (AP1 vs AP2) and modules.
+ * For AP2 WiSo, excludes technical PM/CPM/ITIL/SLA questions so only genuine WiSo topics appear.
  */
 export function buildExamQuestionPool(allQuestions: Question[], preset: ExamPreset): Question[] {
   const track = preset.examPart === 'AP1' ? 'AP1' : preset.examPart === 'AP2' ? 'AP2' : 'ALL';
-  const strictMatches = allQuestions.filter(
-    (q) => preset.modules.includes(q.moduleId) && examPartMatchesTrack(q.examPart, track)
-  );
+  const strictMatches = allQuestions.filter((q) => {
+    if (!preset.modules.includes(q.moduleId)) return false;
+    if (!examPartMatchesTrack(q.examPart, track)) return false;
+    if (preset.id === 'ap2_wiso') return isAuthenticWisoQuestion(q);
+    return true;
+  });
   if (strictMatches.length >= preset.questionCount) {
     return strictMatches;
   }
-  const moduleMatches = allQuestions.filter((q) => preset.modules.includes(q.moduleId));
-  return moduleMatches.length > 0 ? moduleMatches : allQuestions;
+  const relaxedMatches = allQuestions.filter((q) => {
+    if (!preset.modules.includes(q.moduleId)) return false;
+    if (preset.id === 'ap2_wiso') return examPartMatchesTrack(q.examPart, track);
+    return true;
+  });
+  return relaxedMatches.length > 0 ? relaxedMatches : allQuestions;
 }
 
 export interface QuestionPartialScore {

@@ -19,7 +19,11 @@ import type {
 import type { ModuleId, ModuleStat, SM2State } from '../types/curriculum';
 import { ALL_MODULE_IDS } from '../engine/masteryEngine';
 import { ALL_ARCADE_GAME_IDS, createDefaultOsiClickerState } from '../engine/arcadeCatalog';
-import { VALID_OSI_UPGRADE_IDS } from '../engine/osiClickerEngine';
+import {
+  VALID_OSI_ACHIEVEMENT_IDS,
+  VALID_OSI_PRESTIGE_NODE_IDS,
+  VALID_OSI_UPGRADE_IDS,
+} from '../engine/osiClickerEngine';
 import { CORE_FLASHCARDS } from '../data/allQuestions';
 import { createInitialSm2State, daysBetweenIsoDates, formatIsoDate } from '../engine/sm2Engine';
 import { computeRackStats } from '../config/hardwareCatalog';
@@ -826,19 +830,33 @@ export function normalizeLoadedState(raw: unknown, today: Date = new Date()): Pe
           if (Number.isInteger(n) && n >= 1 && n <= 7) unlockedSet.add(n);
         }
       }
+      const totalBytes = clampFloat(rawOsi.totalBytes, 0, 0, 1e21);
+      const overclockLevel = clampInt(rawOsi.overclockLevel, 0, 0, 1000);
+      const fallbackRunBytes = overclockLevel > 0 ? 0 : totalBytes;
       const osiState: OsiClickerSaveState = {
-        bytes: clampFloat(rawOsi.bytes, 0, 0, 1e15),
-        totalBytes: clampFloat(rawOsi.totalBytes, 0, 0, 1e15),
+        bytes: clampFloat(rawOsi.bytes, 0, 0, 1e21),
+        totalBytes,
+        runBytes: clampFloat(rawOsi.runBytes, fallbackRunBytes, 0, 1e21),
         totalClicks: clampInt(rawOsi.totalClicks, 0, 0, 100_000_000),
         generators: gens,
         unlockedLayers: Array.from(unlockedSet).sort((a, b) => a - b),
         solvedChallenges: clampInt(rawOsi.solvedChallenges, 0, 0, 1_000_000),
-        overclockLevel: clampInt(rawOsi.overclockLevel, 0, 0, 100),
+        overclockLevel,
+        overclockCores: clampInt(rawOsi.overclockCores, 0, 0, 1_000_000),
+        prestigeNodes: sanitizeStringArray(rawOsi.prestigeNodes, 40, 64).filter((id) =>
+          VALID_OSI_PRESTIGE_NODE_IDS.has(id)
+        ),
         purchasedUpgrades: sanitizeStringArray(rawOsi.purchasedUpgrades, 120, 64).filter((id) =>
           VALID_OSI_UPGRADE_IDS.has(id)
         ),
+        unlockedAchievements: sanitizeStringArray(rawOsi.unlockedAchievements, 60, 64).filter((id) =>
+          VALID_OSI_ACHIEVEMENT_IDS.has(id)
+        ),
         incidentsResolved: clampInt(rawOsi.incidentsResolved, 0, 0, 1_000_000),
         bestCombo: clampInt(rawOsi.bestCombo, 0, 0, 100_000),
+        totalCrits: clampInt(rawOsi.totalCrits, 0, 0, 100_000_000),
+        goldenCaught: clampInt(rawOsi.goldenCaught, 0, 0, 1_000_000),
+        skillsUsed: clampInt(rawOsi.skillsUsed, 0, 0, 1_000_000),
         lastSavedAt: clampInt(rawOsi.lastSavedAt, 0, 0, 9_999_999_999_999),
       };
       arcade.osiClicker = osiState;

@@ -1098,6 +1098,30 @@ export interface NutzwertCriterion {
   scoreB: number; // 1-10
 }
 
+export interface NutzwertUserInput {
+  rows: Record<string, { weightedA: string; weightedB: string }>;
+  totalA: string;
+  totalB: string;
+  selectedWinner: 'A' | 'B' | null;
+}
+
+export interface NutzwertGradeResult {
+  points: number;
+  maxPoints: number;
+  solved: ReturnType<typeof solveNutzwertanalyse>;
+  rowChecks: Record<string, { weightedA: boolean; weightedB: boolean }>;
+  totalACorrect: boolean;
+  totalBCorrect: boolean;
+  winnerCorrect: boolean;
+}
+
+function parseNwaNum(raw: string): number | null {
+  const cleaned = raw.trim().replace(',', '.');
+  if (!cleaned) return null;
+  const val = Number(cleaned);
+  return Number.isFinite(val) ? val : null;
+}
+
 export function solveNutzwertanalyse(criteria: NutzwertCriterion[]) {
   const rows = criteria.map((c) => ({
     ...c,
@@ -1108,6 +1132,53 @@ export function solveNutzwertanalyse(criteria: NutzwertCriterion[]) {
   const totalB = Math.round(rows.reduce((s, r) => s + r.weightedB, 0) * 100) / 100;
   const winner: 'A' | 'B' | 'TIE' = totalA > totalB ? 'A' : totalB > totalA ? 'B' : 'TIE';
   return { rows, totalA, totalB, winner };
+}
+
+export function gradeNutzwertSubmission(
+  criteria: NutzwertCriterion[],
+  input: NutzwertUserInput
+): NutzwertGradeResult {
+  const solved = solveNutzwertanalyse(criteria);
+  const rowChecks: Record<string, { weightedA: boolean; weightedB: boolean }> = {};
+  let points = 0;
+  let maxPoints = 0;
+
+  for (const row of solved.rows) {
+    const userRow = input.rows[row.id] ?? { weightedA: '', weightedB: '' };
+    const parsedA = parseNwaNum(userRow.weightedA);
+    const parsedB = parseNwaNum(userRow.weightedB);
+    const okA = parsedA !== null && Math.abs(parsedA - row.weightedA) <= 0.06;
+    const okB = parsedB !== null && Math.abs(parsedB - row.weightedB) <= 0.06;
+    rowChecks[row.id] = { weightedA: okA, weightedB: okB };
+    maxPoints += 2;
+    if (okA) points += 1;
+    if (okB) points += 1;
+  }
+
+  const parsedTotalA = parseNwaNum(input.totalA);
+  const parsedTotalB = parseNwaNum(input.totalB);
+  const totalACorrect = parsedTotalA !== null && Math.abs(parsedTotalA - solved.totalA) <= 0.11;
+  const totalBCorrect = parsedTotalB !== null && Math.abs(parsedTotalB - solved.totalB) <= 0.11;
+  maxPoints += 2;
+  if (totalACorrect) points += 1;
+  if (totalBCorrect) points += 1;
+
+  const winnerCorrect =
+    solved.winner === 'TIE'
+      ? input.selectedWinner !== null
+      : input.selectedWinner === solved.winner;
+  maxPoints += 2;
+  if (winnerCorrect) points += 2;
+
+  return {
+    points,
+    maxPoints,
+    solved,
+    rowChecks,
+    totalACorrect,
+    totalBCorrect,
+    winnerCorrect,
+  };
 }
 
 /* ============================================================================

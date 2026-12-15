@@ -19,6 +19,7 @@ import { RichTechText } from '../../shared/RichTechText';
 import {
   CpmExamRenderer,
   FirewallExamRenderer,
+  NutzwertExamRenderer,
   SqlExamRenderer,
   VlsmExamRenderer,
 } from './ExamCaseRenderers';
@@ -52,6 +53,7 @@ const KIND_LABELS: Record<ExamTaskKind, LocalizedText> = {
   'case-sql': { de: 'Praxis-Case · SQL-Abfrage', en: 'Practical Case · SQL Query' },
   'case-cpm': { de: 'Praxis-Case · CPM-Netzplan', en: 'Practical Case · CPM Diagram' },
   'case-firewall': { de: 'Praxis-Case · Firewall-ACL', en: 'Practical Case · Firewall ACL' },
+  'case-nutzwert': { de: 'Praxis-Case · Nutzwertanalyse', en: 'Practical Case · Weighted Scoring' },
 };
 
 export function ExamFocusRoom({
@@ -574,6 +576,27 @@ export function ExamFocusRoom({
                     localize={localize}
                     onChange={(nextRules) =>
                       onUpdateAnswer(task.id, { kind: 'case-firewall', rules: nextRules })
+                    }
+                  />
+                </div>
+              )}
+
+              {task.kind === 'case-nutzwert' && (
+                <div className="space-y-4">
+                  <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-50">
+                    {localize(task.scenario.title)}
+                  </h2>
+                  <NutzwertExamRenderer
+                    task={task}
+                    input={
+                      currentAnswer?.kind === 'case-nutzwert'
+                        ? currentAnswer.input
+                        : { rows: {}, totalA: '', totalB: '', selectedWinner: null }
+                    }
+                    language={language}
+                    localize={localize}
+                    onChange={(nextInput) =>
+                      onUpdateAnswer(task.id, { kind: 'case-nutzwert', input: nextInput })
                     }
                   />
                 </div>

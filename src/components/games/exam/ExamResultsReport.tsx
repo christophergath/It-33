@@ -43,6 +43,7 @@ const KIND_LABELS: Record<ExamTaskKind, LocalizedText> = {
   'case-sql': { de: 'SQL-Praxisabfrage', en: 'SQL Query Case' },
   'case-cpm': { de: 'CPM-Netzplan', en: 'CPM Network Case' },
   'case-firewall': { de: 'Firewall-ACL-Policy', en: 'Firewall ACL Case' },
+  'case-nutzwert': { de: 'Angebotsvergleich & Nutzwertanalyse', en: 'Weighted Scoring Case' },
 };
 
 const TIMING_LABELS = {
